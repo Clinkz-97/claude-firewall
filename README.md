@@ -5,7 +5,7 @@
   <p>中文 | <a href="README_EN.md">English</a></p>
 </div>
 
-https://github.com/user-attachments/assets/bfb0462d-481f-47bb-9188-4f36584b2728
+PROMO_VIDEO_PLACEHOLDER
 
 ---
 
