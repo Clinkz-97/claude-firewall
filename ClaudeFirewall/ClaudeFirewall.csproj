@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>ClaudeFirewall</AssemblyName>
+    <RootNamespace>ClaudeFirewall</RootNamespace>
+    <Product>Claude 防火墙</Product>
+    <AssemblyTitle>Claude 防火墙</AssemblyTitle>
+    <Version>0.10.1</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms 的隐式 using 会和 WPF 的 Application/MessageBox 打架：全局去掉，托盘那边自己 using。 -->
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="wwwroot\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- 托盘图标：四态（在管 绿 / 已暂停 灰 / 要留意 黄 / 有问题 红）。 -->
+    <Content Include="Assets\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- 网络过滤组件：dll 和驱动必须跟 exe 放在一起，WinDivert 按 exe 所在目录加载。 -->
+  <ItemGroup>
+    <None Include="..\tools\windivert\WinDivert-2.2.2-A\x64\WinDivert.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>WinDivert.dll</Link>
+    </None>
+    <None Include="..\tools\windivert\WinDivert-2.2.2-A\x64\WinDivert64.sys">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>WinDivert64.sys</Link>
+    </None>
+  </ItemGroup>
+
+</Project>
+
+

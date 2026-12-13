@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Claude 防火墙 · 交互原型</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap");
+/* 生成自 设计系统/project/tokens.json 与 components/bundle.css，别手改这里 */
+:root, [data-theme="light"] {
+  --canvas: #faf9f5;
+  --surface-soft: #f5f0e8;
+  --surface-card: #efe9de;
+  --surface-strong: #e8e0d2;
+  --hairline: #e6dfd8;
+  --hairline-soft: #ebe6df;
+  --ink: #141413;
+  --body: #3d3d3a;
+  --muted: #6c6a64;
+  --muted-soft: #8e8b82;
+  --primary: #cc785c;
+  --primary-active: #a9583e;
+  --primary-soft: rgba(204, 120, 92, 0.14);
+  --on-primary: #ffffff;
+  --link: var(--primary-active);
+  --focus: var(--primary-active);
+  --ok: #11713f;
+  --ok-soft: rgba(17, 113, 63, 0.10);
+  --warn: #7f5200;
+  --warn-soft: rgba(127, 82, 0, 0.10);
+  --bad: #ad2f29;
+  --bad-soft: rgba(173, 47, 41, 0.10);
+  --on-bad: #ffffff;
+  --surface-dark: #181715;
+  --on-dark: #faf9f5;
+  --on-dark-soft: #a09d96;
+  --ok-on-dark: #5db872;
+  --warn-on-dark: #e8a55a;
+  --bad-on-dark: #f47c74;
+  --knob: #ffffff;
+  --scrim: rgba(20, 20, 19, 0.32);
+  --selection: rgba(204, 120, 92, 0.22);
+  --shadow-pop: 0 0 0 1px #e6dfd8, 0 12px 32px rgba(20, 20, 19, 0.12);
+  --shadow-lift: 0 1px 3px rgba(20, 20, 19, 0.08);
+  --shadow-knob: 0 1px 2px rgba(20, 20, 19, 0.25);
+}
+[data-theme="dark"] {
+  --canvas: #181715;
+  --surface-soft: #1f1e1b;
+  --surface-card: #252320;
+  --surface-strong: #2f2c28;
+  --hairline: #2e2b27;
+  --hairline-soft: #26241f;
+  --ink: #faf9f5;
+  --body: #d9d5cc;
+  --muted: #a09d96;
+  --muted-soft: #7d7a73;
+  --primary: #cc785c;
+  --primary-active: #a9583e;
+  --primary-soft: rgba(204, 120, 92, 0.18);
+  --on-primary: #ffffff;
+  --link: var(--primary);
+  --focus: var(--primary);
+  --ok: #5db872;
+  --ok-soft: rgba(93, 184, 114, 0.14);
+  --warn: #e8a55a;
+  --warn-soft: rgba(232, 165, 90, 0.14);
+  --bad: #f47c74;
+  --bad-soft: rgba(244, 124, 116, 0.14);
+  --on-bad: #141413;
+  --surface-dark: #252320;
+  --on-dark: #faf9f5;
+  --on-dark-soft: #a09d96;
+  --ok-on-dark: #5db872;
+  --warn-on-dark: #e8a55a;
+  --bad-on-dark: #f47c74;
+  --knob: #faf9f5;
+  --scrim: rgba(0, 0, 0, 0.55);
+  --selection: rgba(204, 120, 92, 0.32);
+  --shadow-pop: 0 0 0 1px #2e2b27, 0 16px 40px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 9999px;
+  --h-control: 32px;
+  --h-control-sm: 26px;
+  --w-window: 880px;
+  --h-window: 628px;
+  --w-rail: 256px;
+  --w-dialog: 496px;
+  --w-tray: 264px;
+  --w-toast: 316px;
+  --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
+  --font-sans: Inter, "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Microsoft YaHei UI", monospace;
+}
+/* Claude 防火墙 · 暖纸 —— 组件样式。值全部来自 tokens.json 的变量，这里不写颜色字面量。
+   类名沿用 ClaudeFirewall/wwwroot 现有的名字（.state .verdict .btn .notice …），换皮时直接替换。 */
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font: 400 14px/22px var(--font-sans); color: var(--ink); background: var(--canvas); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--selection); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button { font: inherit; color: inherit; }
+
+/* 圆点：颜色即状态 */
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.dot.ok { color: var(--ok); } .dot.warn { color: var(--warn); } .dot.bad { color: var(--bad); } .dot.mute { color: var(--muted-soft); }
+
+/* ── 状态胶囊 ───────────────────────── */
+.state { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--radius-pill);
+  font: 500 12px/18px var(--font-sans); white-space: nowrap; align-self: flex-start; }
+.state.ok { color: var(--ok); background: var(--ok-soft); }
+.state.warn { color: var(--warn); background: var(--warn-soft); }
+.state.bad { color: var(--bad); background: var(--bad-soft); }
+.state.mute { color: var(--muted); background: var(--surface-card); }
+.state.sm { height: 20px; padding: 0 8px; gap: 5px; }
+.state.sm .dot { width: 6px; height: 6px; }
+
+/* ── 结论标语 ───────────────────────── */
+.verdict { margin: 0; font: 400 30px/36px var(--font-display); letter-spacing: -0.5px; color: var(--ink); }
+.verdict.ok { color: var(--ok); } .verdict.warn { color: var(--warn); } .verdict.bad { color: var(--bad); } .verdict.mute { color: var(--muted); }
+.verdict-sub { margin: 6px 0 0; font-size: 13px; line-height: 20px; color: var(--body); }
+.who { font-size: 12px; line-height: 18px; color: var(--muted); }
+
+/* ── 检查项（事实行） ─────────────────── */
+.checks { display: flex; flex-direction: column; }
+.checks-head { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 28px; padding: 0; border: 0; background: none;
+  font: 500 12px/18px var(--font-sans); color: var(--muted); cursor: pointer; text-align: left; }
+.checks-head .chev { transition: transform var(--dur, 140ms) cubic-bezier(0.2, 0, 0, 1); }
+.checks-head[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+.check { display: grid; grid-template-columns: 7px auto 1fr; align-items: center; gap: 8px; min-height: 28px; padding: 4px 0;
+  border-top: 1px solid var(--hairline-soft); font-size: 12px; line-height: 18px; }
+.check .k { color: var(--ink); font-weight: 500; white-space: nowrap; }
+.check .v { color: var(--muted); text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.check .v.warn { color: var(--warn); } .check .v.bad { color: var(--bad); font-weight: 500; }
+.check-why { grid-column: 2 / -1; color: var(--muted); white-space: normal; }
+
+/* ── IP 块 ──────────────────────────── */
+.ipbox { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--radius-lg); background: var(--canvas); border: 1px solid var(--hairline); }
+.ipbox .k { font-size: 12px; line-height: 18px; color: var(--muted); }
+.ipbox .ip { font: 500 15px/22px var(--font-mono); color: var(--ink); letter-spacing: 0.2px; }
+.ipbox .meta { font-size: 12px; line-height: 18px; color: var(--muted); }
+.ipbox .tz { font-size: 12px; line-height: 18px; color: var(--muted); }
+.ipbox .tz.warn { color: var(--warn); font-weight: 500; }
+
+/* ── 按钮 ───────────────────────────── */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 14px;
+  border-radius: var(--radius-md); border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink);
+  font: 500 13px/20px var(--font-sans); white-space: nowrap; cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.2, 0, 0, 1), opacity 140ms; }
+.btn:hover { background: var(--surface-card); }
+.btn:active { background: var(--surface-strong); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.btn.primary:hover { background: var(--primary); }
+.btn.primary:active { background: var(--primary-active); border-color: var(--primary-active); }
+.btn.danger { background: var(--bad); border-color: var(--bad); color: var(--on-bad); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { background: var(--surface-card); color: var(--ink); }
+.btn.warn-on { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.btn.sm { height: 26px; padding: 0 10px; font-size: 12px; }
+.btn.block { width: 100%; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.btn .kbd { font: 400 11px/1 var(--font-mono); opacity: 0.7; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hint { font-size: 12px; line-height: 18px; color: var(--muted); }
+.hint.ok { color: var(--ok); } .hint.bad { color: var(--bad); } .hint.warn { color: var(--warn); }
+.link { color: var(--link); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; }
+
+/* ── 标签页（分类标签） ─────────────────── */
+.tabs { display: inline-flex; gap: 2px; }
+.tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-md);
+  background: transparent; color: var(--muted); font: 500 13px/20px var(--font-sans); cursor: pointer; white-space: nowrap; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { background: var(--surface-card); color: var(--ink); }
+.tab .n { font: 500 11px/1 var(--font-mono); color: var(--muted); }
+.tab .n.bad { color: var(--bad); }
+
+/* ── 页头 ───────────────────────────── */
+.pane-head { display: flex; align-items: center; gap: 12px; padding: 14px 24px 12px; border-bottom: 1px solid var(--hairline); }
+.pane-title { margin: 0; font: 400 20px/28px var(--font-display); letter-spacing: -0.2px; color: var(--ink); }
+.spacer { flex: 1; }
+
+/* ── 通知条 ─────────────────────────── */
+.notice { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--radius-lg); font-size: 13px; line-height: 20px; color: var(--ink); }
+.notice > .dot { align-self: flex-start; margin-top: 7px; }
+.notice .msg { flex: 1; min-width: 0; }
+.notice .msg b { font-weight: 600; }
+.notice .acts { display: flex; gap: 6px; flex: none; }
+.notice.warn { background: var(--warn-soft); } .notice.warn > .dot { color: var(--warn); } .notice.warn .msg b { color: var(--warn); }
+.notice.bad { background: var(--bad-soft); } .notice.bad > .dot { color: var(--bad); } .notice.bad .msg b { color: var(--bad); }
+.notice.ok { background: var(--ok-soft); } .notice.ok > .dot { color: var(--ok); } .notice.ok .msg b { color: var(--ok); }
+.notice .meter { height: 2px; margin-top: 6px; border-radius: 2px; background: var(--hairline); overflow: hidden; }
+.notice .meter i { display: block; height: 100%; background: var(--warn); transition: width 1s linear; }
+.notice .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ── 明细表 ─────────────────────────── */
+.tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tbl th { position: sticky; top: 0; z-index: 1; padding: 8px; background: var(--canvas); border-bottom: 1px solid var(--hairline);
+  font: 500 12px/18px var(--font-sans); color: var(--muted); text-align: left; }
+.tbl td { padding: 9px 8px; border-bottom: 1px solid var(--hairline-soft); font-size: 13px; line-height: 20px; color: var(--body);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tbl .r { text-align: right; }
+.tbl td.t { font: 400 12px/20px var(--font-mono); color: var(--muted); }
+.tbl td.p { color: var(--ink); }
+.tbl td.o { font-family: var(--font-mono); font-size: 12px; color: var(--ink); }
+.tbl .unk { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.tbl .x { font: 500 11px/1 var(--font-mono); color: var(--muted); margin-right: 6px; }
+.tbl tr.row { cursor: pointer; }
+.tbl tr.row:hover td, .tbl tr.row:focus-visible td { background: var(--surface-soft); }
+.tbl tr.row:focus-visible { outline: none; }
+.tbl tr.row:focus-visible td:first-child { box-shadow: inset 2px 0 0 var(--focus); }
+.tbl tr.row[aria-expanded="true"] td { background: var(--surface-soft); border-bottom-color: transparent; }
+.tbl tr.more td { background: var(--surface-soft); white-space: normal; padding: 0 8px 12px 8px; }
+.tbl tr.fresh td { animation: fresh 1.6s cubic-bezier(0.2, 0, 0, 1); }
+@keyframes fresh { from { background: var(--primary-soft); } to { background: transparent; } }
+.kv { display: grid; grid-template-columns: 72px 1fr; gap: 2px 12px; margin: 0; font-size: 12px; line-height: 18px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.kv .mono { font-family: var(--font-mono); }
+.empty { padding: 48px 24px; text-align: center; color: var(--muted); font-size: 13px; line-height: 22px; }
+
+/* ── 计数栏 ─────────────────────────── */
+.stats { display: flex; gap: 28px; padding: 10px 24px; border-top: 1px solid var(--hairline); }
+.stat .n { font: 500 18px/24px var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat .n.bad { color: var(--bad); }
+.stat .l { font-size: 12px; line-height: 18px; color: var(--muted); }
+.foot { display: flex; align-items: center; gap: 12px; padding: 8px 24px; border-top: 1px solid var(--hairline-soft); font-size: 12px; line-height: 18px; color: var(--muted); }
+.foot .mono { font-family: var(--font-mono); }
+
+/* ── 表单：设置行、输入框、分段、开关 ─────── */
+.setrow { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--hairline-soft); }
+.setrow .txt { flex: 1; min-width: 0; }
+.setrow h3 { margin: 0; font: 500 14px/22px var(--font-sans); color: var(--ink); }
+.setrow p { margin: 2px 0 0; font-size: 12px; line-height: 18px; color: var(--muted); }
+.setrow .mono { font-family: var(--font-mono); color: var(--ink); }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 18px; color: var(--body); }
+.field .err { color: var(--bad); }
+.input { width: 100%; height: 32px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--canvas);
+  color: var(--ink); font: 400 13px/20px var(--font-sans); transition: border-color 140ms, box-shadow 140ms; }
+.input.mono { font-family: var(--font-mono); }
+.input::placeholder { color: var(--muted-soft); }
+.input:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px var(--primary-soft); }
+.input[aria-invalid="true"] { border-color: var(--bad); }
+.seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-md); background: var(--surface-card); width: max-content; }
+.seg button { height: 28px; padding: 0 14px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--body);
+  font: 500 13px/20px var(--font-sans); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--canvas); color: var(--ink); box-shadow: var(--shadow-lift); }
+.sw { position: relative; width: 34px; height: 20px; flex: none; padding: 0; border: 0; border-radius: var(--radius-pill);
+  background: var(--surface-strong); cursor: pointer; transition: background-color 140ms cubic-bezier(0.2, 0, 0, 1); }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--knob); box-shadow: var(--shadow-knob); transition: transform 140ms cubic-bezier(0.2, 0, 0, 1); }
+.sw[aria-checked="true"] { background: var(--primary); }
+.sw[aria-checked="true"]::after { transform: translateX(14px); }
+
+/* ── 对话框 ─────────────────────────── */
+.scrim { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--scrim); animation: fade 140ms cubic-bezier(0.2, 0, 0, 1); }
+.dlg { width: 496px; max-width: calc(100% - 32px); overflow: hidden; border-radius: var(--radius-lg); background: var(--canvas); box-shadow: var(--shadow-pop); }
+.dlg-step { display: flex; align-items: center; height: 36px; padding: 0 24px; border-bottom: 1px solid var(--hairline-soft); font-size: 12px; color: var(--muted); }
+.dlg-body { padding: 20px 24px 24px; }
+.dlg-title { margin: 0 0 8px; font: 400 22px/30px var(--font-display); letter-spacing: -0.3px; color: var(--ink); }
+.dlg-body p { margin: 0 0 8px; font-size: 14px; line-height: 22px; color: var(--body); }
+.dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 24px 20px; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── 托盘菜单 ───────────────────────── */
+.tray { width: 264px; padding: 6px; border-radius: var(--radius-lg); background: var(--canvas); box-shadow: var(--shadow-pop); font-size: 13px; line-height: 20px; }
+.tray-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--hairline-soft); }
+.tray-head .name { font-weight: 500; color: var(--ink); }
+.tray-item { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 32px; padding: 0 10px; border: 0;
+  border-radius: var(--radius-sm); background: none; color: var(--ink); font: 400 13px/20px var(--font-sans); text-align: left; cursor: pointer; }
+.tray-item:hover { background: var(--surface-card); }
+.tray-item .note { font-size: 12px; color: var(--muted); }
+.tray-sep { height: 1px; margin: 4px 6px; background: var(--hairline-soft); }
+
+/* ── 托盘气泡 ───────────────────────── */
+.toast { display: grid; grid-template-columns: 7px 1fr auto; gap: 2px 10px; width: 316px; padding: 14px 16px; border-radius: var(--radius-lg);
+  background: var(--surface-dark); color: var(--on-dark); box-shadow: var(--shadow-pop); animation: fade 140ms cubic-bezier(0.2, 0, 0, 1); }
+.toast > .dot { margin-top: 7px; }
+.toast > .dot.ok { color: var(--ok-on-dark); } .toast > .dot.warn { color: var(--warn-on-dark); } .toast > .dot.bad { color: var(--bad-on-dark); }
+.toast h4 { margin: 0; font: 500 14px/20px var(--font-sans); color: var(--on-dark); }
+.toast p { grid-column: 2 / -1; margin: 0; font-size: 12px; line-height: 18px; color: var(--on-dark-soft); }
+.toast .go { grid-column: 2 / -1; justify-self: start; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--primary); font: 500 12px/18px var(--font-sans); cursor: pointer; }
+.toast .x { border: 0; background: none; color: var(--on-dark-soft); cursor: pointer; font-size: 14px; line-height: 20px; padding: 0 2px; }
+
+/* ── 左栏与外壳 ─────────────────────── */
+.shell { display: grid; grid-template-columns: 256px 1fr; min-height: 0; }
+.rail { display: flex; flex-direction: column; min-height: 0; background: var(--surface-soft); border-right: 1px solid var(--hairline); }
+.rail-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 18px 12px; display: flex; flex-direction: column; gap: 14px;
+  scrollbar-width: thin; scrollbar-color: var(--hairline) transparent; }
+.rail-actions { display: flex; flex-direction: column; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--hairline); }
+.content { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--canvas); }
+.cbody { flex: 1; min-height: 0; overflow: auto; padding: 0 24px; }
+
+</style>
+<style>
+  html, body { margin: 0; background: var(--surface-card); }
+  .stage { position: relative; width: 960px; min-height: 740px; padding: 12px 40px 28px; }
+  .ctrl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; height: 40px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+  .ctrl .lbl { margin-right: 2px; }
+  .ctrl .tab { height: 26px; padding: 0 10px; font-size: 12px; }
+  .ctrl .tab[aria-selected="true"] { background: var(--canvas); }
+  .ctrl .sep { width: 1px; height: 16px; background: var(--hairline); margin: 0 4px; }
+  .win { position: relative; width: 880px; height: 628px; overflow: hidden; border-radius: var(--radius-md); background: var(--canvas);
+    box-shadow: var(--shadow-pop); transition: opacity 140ms cubic-bezier(0.2, 0, 0, 1); }
+  .win.hidden { opacity: 0; pointer-events: none; }
+  .titlebar { display: flex; align-items: center; height: 32px; padding-left: 14px; border-bottom: 1px solid var(--hairline); background: var(--surface-soft);
+    font-size: 12px; color: var(--ink); user-select: none; }
+  .titlebar .name { font-weight: 500; }
+  .titlebar .cbtn { width: 46px; height: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; }
+  .titlebar .cbtn:hover { background: var(--surface-card); color: var(--ink); }
+  .titlebar .cbtn.close:hover { background: var(--bad); color: var(--on-bad); }
+  .win .shell { height: 595px; }
+  .navbar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-bottom: 1px solid var(--hairline); }
+  .navbar .ver { font: 400 12px/18px var(--font-mono); color: var(--muted); }
+  .view { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .view.on { display: flex; }
+  .pane-head { border-bottom: 0; padding: 14px 24px 8px; }
+  .notices { display: flex; flex-direction: column; gap: 8px; padding: 0 24px 8px; }
+  .notices:empty { display: none; }
+  .ipbox { cursor: pointer; text-align: left; font: inherit; }
+  .ipbox:hover { border-color: var(--muted-soft); }
+  .flash { font-size: 12px; line-height: 18px; color: var(--ok); min-height: 18px; transition: opacity 400ms; }
+  .flash.fade { opacity: 0; }
+  .form { display: flex; flex-direction: column; gap: 14px; padding: 4px 24px 16px; overflow: auto; flex: 1; min-height: 0; }
+  .lede { margin: 0; font-size: 13px; line-height: 20px; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 128px; gap: 12px; }
+  .pw { position: relative; } .pw .input { padding-right: 52px; }
+  .pw .show { position: absolute; right: 4px; top: 3px; height: 26px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+  .pw .show:hover { background: var(--surface-card); color: var(--ink); }
+  .btns { display: flex; align-items: center; gap: 8px; }
+  .why { margin: 6px 0 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-soft); font-size: 12px; line-height: 18px; color: var(--body); }
+  .about { padding: 4px 24px 16px; overflow: auto; flex: 1; }
+  .about .kv { grid-template-columns: 96px 1fr; gap: 10px 16px; font-size: 13px; line-height: 20px; padding: 8px 0 16px; border-bottom: 1px solid var(--hairline-soft); }
+  .about .kv dd .btn { margin-left: 8px; vertical-align: middle; }
+  .about .disc { font-size: 12px; line-height: 18px; color: var(--muted); margin: 14px 0 0; }
+  .tray-pop { position: absolute; right: 52px; bottom: 54px; z-index: 30; display: none; }
+  .tray-pop.on { display: block; animation: fade 140ms cubic-bezier(0.2, 0, 0, 1); }
+  .toasts { position: absolute; right: 52px; bottom: 44px; z-index: 40; display: flex; flex-direction: column; gap: 8px; }
+  .reopen { position: absolute; left: 50%; top: 340px; transform: translateX(-50%); display: none; text-align: center; font-size: 13px; color: var(--muted); }
+  .reopen.on { display: block; }
+  .reopen .btn { margin-top: 10px; }
+  .cbody { padding-bottom: 8px; }
+  .tbl tr.leak td { background: var(--bad-soft); }
+  .tbl .self { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="ctrl" aria-label="原型控制">
+    <span class="lbl">演示状态</span>
+    <div class="tabs" id="demoStates">
+      <button class="tab" data-s="ok" aria-selected="true">没漏</button>
+      <button class="tab" data-s="tz">时区对不上</button>
+      <button class="tab" data-s="leak">漏了</button>
+      <button class="tab" data-s="proxydown">代理不通</button>
+      <button class="tab" data-s="unprobed">还没测出口</button>
+    </div>
+    <span class="sep"></span>
+    <div class="tabs" id="demoTheme">
+      <button class="tab" data-t="light" aria-selected="true">浅色</button>
+      <button class="tab" data-t="dark">深色</button>
+    </div>
+    <span class="sep"></span>
+    <button class="tab" id="demoTray">右键托盘</button>
+  </div>
+
+  <div class="win" id="win">
+    <div class="titlebar">
+      <span class="name">Claude 防火墙</span><span class="spacer"></span>
+      <button class="cbtn" aria-label="最小化">—</button><button class="cbtn" aria-label="最大化">▢</button><button class="cbtn close" id="btnClose" aria-label="关闭到托盘">✕</button>
+    </div>
+    <div class="shell">
+      <!-- 左栏：上段滚动，下段动作钉住 -->
+      <aside class="rail">
+        <div class="rail-scroll">
+          <div class="who">受管：Claude Desktop + CLI</div>
+          <span class="state" id="pill"><i class="dot"></i><span id="pillText"></span></span>
+          <div><h1 class="verdict" id="verdict"></h1><p class="verdict-sub" id="sub"></p></div>
+          <div class="checks" id="checks"></div>
+          <button class="ipbox" id="ipbox" title="点一下复制">
+            <span class="k" id="ipK">对外 IP · 点一下复制</span>
+            <span class="ip" id="ip"></span>
+            <span class="meta" id="ipMeta"></span>
+            <span class="tz" id="ipTz"></span>
+          </button>
+        </div>
+        <div class="rail-actions">
+          <button class="btn primary block" id="btnCheck">自检一遍</button>
+          <button class="btn block" id="btnPause">暂停</button>
+          <div class="btn-row"><button class="btn" id="btnClean">干净浏览器</button><button class="btn" id="btnLogin">登录模式</button></div>
+          <div class="flash" id="flash"></div>
+          <div class="hint" id="actHint">干净浏览器：开一个走代理的 Chrome · 登录模式：20 分钟内把默认浏览器换成它</div>
+        </div>
+      </aside>
+
+      <!-- 右栏：第一行永远是导航 -->
+      <section class="content">
+        <nav class="navbar">
+          <div class="tabs" role="tablist" id="nav">
+            <button class="tab" role="tab" data-v="home" aria-selected="true">主页</button>
+            <button class="tab" role="tab" data-v="proxy">代理</button>
+            <button class="tab" role="tab" data-v="settings">设置</button>
+            <button class="tab" role="tab" data-v="about">关于</button>
+          </div>
+          <span class="spacer"></span>
+          <span class="ver">v0.9.0</span>
+        </nav>
+        <div class="notices" id="notices"></div>
+
+        <!-- 主页 -->
+        <div class="view on" id="v-home">
+          <div class="pane-head">
+            <h2 class="pane-title">连接明细</h2><span class="spacer"></span>
+            <div class="tabs" role="tablist" id="filters"></div>
+          </div>
+          <div class="cbody" id="cbody">
+            <table class="tbl"><colgroup><col style="width:76px"><col style="width:128px"><col><col style="width:76px"><col style="width:124px"></colgroup>
+              <thead><tr><th>时间</th><th>程序</th><th>要去哪</th><th>走的出口</th><th class="r">结果</th></tr></thead>
+              <tbody id="rows"></tbody></table>
+            <div class="empty" id="empty" hidden></div>
+          </div>
+          <div class="stats" id="stats"></div>
+          <div class="foot"><span>本机中转 <span class="mono">127.0.0.1:43871</span> · 明细只在内存里，最多 200 条</span><span class="spacer"></span><span id="footCount"></span></div>
+        </div>
+
+        <!-- 代理 -->
+        <div class="view" id="v-proxy">
+          <div class="pane-head"><h2 class="pane-title">填一条代理</h2></div>
+          <div class="form">
+            <p class="lede">工具不卖代理、不挑服务商。把你自己租的机器或买的代理填进来，测通就接管。</p>
+            <div class="field">协议<div class="seg" id="seg"><button aria-pressed="true" data-p="socks5">SOCKS5</button><button aria-pressed="false" data-p="http">HTTP CONNECT</button></div></div>
+            <div class="grid2">
+              <label class="field">地址<input class="input mono" id="host" value="sg.example.net" spellcheck="false" autocomplete="off"><span class="err" id="hostErr" hidden></span></label>
+              <label class="field">端口<input class="input mono" id="port" value="1080" autocomplete="off"><span class="err" id="portErr" hidden></span></label>
+            </div>
+            <div class="grid2">
+              <label class="field">用户名（不用就空着）<input class="input mono" id="user" value="alice" spellcheck="false" autocomplete="off"></label>
+              <label class="field">密码<span class="pw"><input class="input" id="pass" type="password" placeholder="已保存，不显示" autocomplete="off"><button class="show" id="showPw" type="button">显示</button></span><span class="err" id="passErr" hidden></span></label>
+            </div>
+            <div class="btns"><button class="btn primary" id="btnTestSave">测试并保存</button><button class="btn ghost" id="btnTest">只测试</button><span class="hint" id="proxyHint">密码留空 = 用已保存的那个。试试把密码填成 wrong，或地址填成 timeout。</span></div>
+            <div id="proxyResult"></div>
+            <p class="lede">域名交给代理去解析，本机不先查一次。保存那一刻 Claude 会断 1–2 秒再连上，这是切换出口的正常反应。</p>
+          </div>
+          <div class="foot"><span id="nowProxy">现在：socks5://sg.example.net:1080</span></div>
+        </div>
+
+        <!-- 设置 -->
+        <div class="view" id="v-settings">
+          <div class="pane-head"><h2 class="pane-title">设置</h2></div>
+          <div class="form" style="gap:0">
+            <div class="setrow"><div class="txt"><h3>开机自动启动</h3><p id="autoP">开着：开机后 Claude 一启动就被管住。<button class="link" data-why="whyAuto">为什么？</button></p><p class="why" id="whyAuto" hidden>走的是 Windows 任务计划程序，因为普通启动项拿不到管理员权限，起来了也拦不住 Claude。</p></div><button class="sw" role="switch" aria-checked="true" id="swAuto" aria-label="开机自动启动"></button></div>
+            <div class="setrow"><div class="txt"><h3>Claude CLI</h3><p id="cliP">认到 1 处：<span class="mono">%APPDATA%\npm\claude.cmd</span> · 2.1.337</p><p><button class="link" id="btnManual">自动没认出？手动指定位置…</button></p></div><button class="btn sm" id="btnRescan">重新找一遍</button></div>
+            <div class="setrow"><div class="txt"><h3>紧急解除</h3><p>撤掉全部规则，Claude 恢复直连、不再受管。开始菜单里也有这一项，工具打不开时用。</p></div><button class="btn sm" id="btnRelease">紧急解除…</button></div>
+            <div class="setrow"><div class="txt"><h3>卸载</h3><p>第一步先撤规则，之后可能要求重启一次电脑。</p></div><button class="btn sm" id="btnUninstall">卸载…</button></div>
+          </div>
+        </div>
+
+        <!-- 关于 -->
+        <div class="view" id="v-about">
+          <div class="pane-head"><h2 class="pane-title">关于</h2></div>
+          <div class="about">
+            <dl class="kv">
+              <dt>版本</dt><dd><span class="mono">0.9.0</span></dd>
+              <dt>怎么更新</dt><dd>运行新版本的安装包即可，代理和设置都会保留。</dd>
+              <dt>设置文件</dt><dd><span class="mono">%LOCALAPPDATA%\ClaudeFirewall</span><button class="btn sm" data-toast="（原型）这里会在资源管理器里打开这个文件夹。">打开文件夹</button></dd>
+              <dt>工具打不开时</dt><dd>开始菜单 → Claude 防火墙 → 紧急解除 Claude 断网</dd>
+              <dt>求助</dt><dd>把诊断信息贴给帮你的人（不含代理密码）。<button class="btn sm" id="btnDiag">复制诊断信息</button></dd>
+            </dl>
+            <p class="disc">这是一个第三方工具，和 Anthropic 没有关系。它只管 Claude 的流量走哪条路，不判断 IP 纯不纯净，也不保证账号不被风控。</p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div id="dlgHost"></div>
+  </div>
+
+  <div class="reopen" id="reopen">窗口关到托盘里了，工具还在管着 Claude。<br><button class="btn" id="btnReopen">打开窗口</button></div>
+
+  <div class="tray-pop" id="trayPop"><div class="tray" id="tray"></div></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var nowHM = function () { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  var nowHMS = function () { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
+  var group = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+
+  // ── 状态 ──────────────────────────────
+  var CHECKS_OK = [
+    ['ok', '拦截驱动', '在收包', 'WinDivert 驱动在跑，两分钟内收到过出站包。'],
+    ['ok', '工具关掉时', '看门狗断网', '按程序拦的旧规则已停用（会和本机中转打架），改由看门狗立刻接管。'],
+    ['ok', '本机中转', '端口 43871', 'Claude 的连接先到这里，再交给你的代理。'],
+    ['ok', '代理', '连得上 · 96 ms', '经代理查到的出口见下方 IP。'],
+    ['ok', '自检', '通过 · 23:37', '以 Claude 的名义往外连了一次，被本机中转接住。'],
+    ['ok', 'Claude CLI', '认到 1 处', '在「设置」里能看到装在哪。'],
+    ['ok', '当前连接', '3 条 · 全走代理', '认不出主人的连接会放行，在明细里单列。']
+  ];
+  function checks(over) { return CHECKS_OK.map(function (c) { return over && over[c[1]] ? over[c[1]] : c; }); }
+
+  var STATES = {
+    ok: { pill: ['ok', '在管'], v: ['ok', '没漏。'], sub: 'Claude 上网只从你填的代理出去，下面每一项都过了。', checks: checks(), ip: true },
+    tz: { pill: ['warn', '有 1 处要看'], v: ['ok', '没漏。'], sub: '流量没漏，但出口时区和这台电脑的时区对不上。只提醒，不改系统。', checks: checks(), ip: true, tz: true,
+      notice: ['warn', '<b>时区对不上。</b>出口在新加坡（Asia/Singapore），这台电脑是北京时间。要调就去 Windows 设置 → 时间和语言。'],
+      toast: ['warn', '时区对不上', '出口在新加坡，本机是北京时间。流量没漏。'] },
+    leak: { pill: ['ok', '在管'], v: ['bad', '漏了。'], sub: 'Claude CLI 有 1 条连接没走代理，从你家宽带出去了。先别订阅。',
+      checks: checks({ '自检': ['bad', '自检', '没通过', '有一条 Claude 的连接没被本机中转接住。'], '当前连接': ['bad', '当前连接', '1 条走了直连', '进程是 node.exe，认不出它是不是 Claude CLI，规则没套上。可能是 CLI 升级后换了位置：去设置里「重新找一遍」。'] }),
+      ip: true, leak: true,
+      notice: ['bad', '<b>先别订阅。</b>有 1 条 Claude CLI 的连接从你家宽带出去了。<button class="link" data-act="showLeak">看是哪一条</button>'],
+      toast: ['bad', '漏了', 'Claude CLI 有 1 条连接没走代理。', '去看是哪一条'] },
+    proxydown: { pill: ['ok', '在管'], v: ['bad', '代理不通。'], sub: 'Claude 现在断着，不会退回直连。去「代理」页看看。',
+      checks: checks({ '代理': ['bad', '代理', '连不上 · 12 s 超时', '端口没有回应：可能代理服务停了，或者地址、端口变了。'], '自检': ['warn', '自检', '没法测', '代理不通时自检出不去，这是正常的。'], '当前连接': ['ok', '当前连接', '0 条 · Claude 断着', ''] }),
+      ip: false, ipMeta: '代理不通，查不了出口',
+      notice: ['bad', '<b>代理连不上，Claude 现在断网。</b>这是故意的：宁可断，也不退回直连。', '去代理页'],
+      toast: ['bad', '代理连不上', 'Claude 现在断着，没有退回直连。', '去代理页看看'] },
+    unprobed: { pill: ['ok', '在管'], v: ['mute', '还没测出口。'], sub: '刚换了代理，出口还没查回来。这不等于代理不通，过几秒再看。',
+      checks: checks({ '代理': ['mute', '代理', '正在查出口…', '探针经代理去查对外 IP，一般 3–5 秒。'], '自检': ['mute', '自检', '等出口查完', ''] }),
+      ip: false, ipMeta: '正在经代理查…' }
+  };
+
+  var S = { key: 'ok', paused: false, checking: false, login: 0, loginTimer: null, filter: 'all', open: null, checksOpen: null, view: 'home', firstHide: true, selfAt: '23:37' };
+
+  // ── 明细数据（已按最近一次倒序排好）─────────
+  var BASE = [
+    { t: '23:37:34', p: '自检', o: '160.79.104.10:443', ex: '本机中转', r: 'self', raw: '被本机中转接住并断开：说明拦截在起作用。', proc: '工具自己发的', n: 1 },
+    { t: '23:36:12', p: 'node.exe', unk: true, o: '203.0.113.12:443', ex: '直连', r: 'warn', lbl: '放行', raw: '认不出主人，不是认得出的 Claude，按「别的程序原样放行」处理。不影响结论。', proc: 'C:\\Program Files\\nodejs\\node.exe · PID 18324', n: 1 },
+    { t: '23:35:12', p: 'Claude CLI', o: 'http-intake.logs.us5.datadoghq.com:443', ex: '代理', r: 'ok', raw: '经代理连上。', proc: '%APPDATA%\\npm\\claude.cmd · PID 21096', n: 1 },
+    { t: '23:33:54', p: 'Claude CLI', o: 'http-intake.logs.us5.datadoghq.com:443', ex: '代理', r: 'ok', raw: '经代理连上。', proc: '%APPDATA%\\npm\\claude.cmd · PID 21096', n: 1 },
+    { t: '23:31:40', p: 'Claude Desktop', o: 'api-iam.intercom.io:443', ex: '断掉了', r: 'warn', lbl: '连不上', raw: '代理不肯连：连接被强行关闭。客服组件连不上会每 1–2 秒重试一次，所以合并成一行。', proc: 'Claude.exe · PID 9920', n: 37, first: '23:21:05' },
+    { t: '23:29:38', p: 'Claude Desktop', o: '29aa2a3f-0b16-4096-85c0-35a389f22be0.frame.claudeusercontent.com:443', ex: '代理', r: 'ok', raw: '经代理连上。', proc: 'Claude.exe · PID 9920', n: 1 },
+    { t: '23:29:03', p: 'Claude CLI', o: 'api.anthropic.com:443', ex: '代理', r: 'ok', raw: '经代理连上。', proc: '%APPDATA%\\npm\\claude.cmd · PID 21096', n: 1 },
+    { t: '23:28:33', p: 'Claude CLI', o: 'api.anthropic.com:443', ex: '代理', r: 'ok', raw: '经代理连上。', proc: '%APPDATA%\\npm\\claude.cmd · PID 21096', n: 1 },
+    { t: '23:27:50', p: '自检', o: '160.79.104.10:443', ex: '本机中转', r: 'self', raw: '被本机中转接住并断开。', proc: '工具自己发的', n: 1 },
+    { t: '23:26:14', p: 'Claude Desktop', o: 'claude.ai:443', ex: '代理', r: 'ok', raw: '经代理连上。', proc: 'Claude.exe · PID 9920', n: 1 },
+    { t: '23:25:02', p: 'Claude Desktop', o: 'statsig.anthropic.com:443', ex: '代理', r: 'ok', raw: '经代理连上。', proc: 'Claude.exe · PID 9920', n: 1 },
+    { t: '23:24:41', p: 'Claude Desktop', o: 'api.anthropic.com:443', ex: '代理', r: 'ok', raw: '经代理连上。', proc: 'Claude.exe · PID 9920', n: 1 }
+  ];
+  var LEAK = { id: 'leak', t: '23:37:58', p: 'node.exe', unk: true, o: 'api.anthropic.com:443', ex: '直连', r: 'bad', lbl: '漏了', raw: '这条连接的进程是 node.exe，工具认不出它是不是 Claude CLI，规则没套上。可能是 CLI 升级后换了位置。去「设置」点「重新找一遍」，认下来之后下一次就从代理走。', proc: 'C:\\Users\\你\\.local\\bin\\node.exe · PID 30112', n: 1 };
+  var extra = [];
+  BASE.forEach(function (r, i) { r.id = 'r' + i; });
+
+  function rows() { return (S.key === 'leak' && !S.paused ? [LEAK] : []).concat(extra, BASE); }
+  var RLABEL = { ok: '允许', warn: '拦下', bad: '漏了', self: '自检' };
+
+  // ── 渲染 ──────────────────────────────
+  function cur() {
+    var st = STATES[S.key];
+    if (!S.paused) return st;
+    return { pill: ['mute', '已暂停'], v: ['mute', '已暂停。'], sub: '认得出的 Claude 现在一条都出不去。认不出主人的新连接仍会放行，明细里记着。',
+      checks: checks({ '当前连接': ['mute', '当前连接', 'Claude 断着', ''], '自检': ['mute', '自检', '暂停中不测', ''] }), ip: st.ip, ipMeta: st.ipMeta, tz: st.tz };
+  }
+
+  function render() {
+    var st = cur();
+    $('pill').className = 'state ' + st.pill[0]; $('pillText').textContent = st.pill[1];
+    $('verdict').className = 'verdict ' + st.v[0]; $('verdict').textContent = st.v[1];
+    $('sub').textContent = st.sub;
+    renderChecks(st);
+    $('ip').textContent = st.ip ? '203.0.113.42' : '查不到';
+    $('ipMeta').textContent = st.ip ? '新加坡 · 住宅网络（不是机房）' : (st.ipMeta || '');
+    $('ipTz').className = 'tz' + (st.tz ? ' warn' : '');
+    $('ipTz').textContent = st.ip ? (st.tz ? '时区对不上：本机是北京时间' : '出口时区 Asia/Singapore') : '';
+    $('ipbox').disabled = !st.ip;
+
+    var b = $('btnCheck');
+    b.disabled = S.paused || S.checking;
+    b.textContent = S.checking ? '正在查…' : '自检一遍';
+    $('btnPause').className = 'btn block' + (S.paused ? ' primary' : '');
+    $('btnCheck').className = 'btn block' + (S.paused ? '' : ' primary');
+    $('btnPause').textContent = S.paused ? '恢复' : '暂停';
+    $('btnLogin').className = 'btn' + (S.login ? ' warn-on' : '');
+    $('btnLogin').textContent = S.login ? '关掉登录模式' : '登录模式';
+    $('actHint').textContent = S.paused ? '暂停中不能自检。点「恢复」重新接管，不用确认。'
+      : '干净浏览器：开一个走代理的 Chrome · 登录模式：20 分钟内把默认浏览器换成它';
+
+    renderNotices(st);
+    renderTable();
+    renderStats();
+    renderTray(st);
+  }
+
+  function renderChecks(st) {
+    var bad = st.checks.filter(function (c) { return c[0] === 'bad'; }).length;
+    var warn = st.checks.filter(function (c) { return c[0] === 'warn'; }).length;
+    var mute = st.checks.filter(function (c) { return c[0] === 'mute'; }).length;
+    var okN = st.checks.length - bad - warn - mute;
+    var parts = [];
+    if (okN === st.checks.length) parts.push('全过');
+    else { parts.push(okN + ' 过'); if (bad) parts.push(bad + ' 不过'); if (warn) parts.push(warn + ' 注意'); if (mute) parts.push(mute + ' 待定'); }
+    var open = S.checksOpen === null ? (bad + warn > 0) : S.checksOpen;
+    var h = '<button class="checks-head" id="checksHead" aria-expanded="' + open + '"><span>' + st.checks.length + ' 项检查 · ' + parts.join(' ') +
+      '</span><svg class="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5l3 3 3-3"/></svg></button>';
+    if (open) st.checks.forEach(function (c, i) {
+      var v = c[1] === '自检' && c[0] === 'ok' ? '通过 · ' + S.selfAt : c[2];
+      h += '<div class="check" data-i="' + i + '"><i class="dot ' + c[0] + '"></i><span class="k">' + esc(c[1]) + '</span><span class="v' + (c[0] === 'warn' || c[0] === 'bad' ? ' ' + c[0] : '') + '">' + esc(v) + '</span>' +
+        ((c[0] === 'warn' || c[0] === 'bad') && c[3] ? '<span class="check-why">' + esc(c[3]) + '</span>' : '') + '</div>';
+    });
+    $('checks').innerHTML = h;
+    $('checksHead').onclick = function () { S.checksOpen = !open; render(); };
+  }
+
+  function renderNotices(st) {
+    var h = '';
+    if (!S.paused && st.notice) {
+      h += '<div class="notice ' + st.notice[0] + '"><i class="dot"></i><div class="msg">' + st.notice[1] + '</div>' +
+        (st.notice[2] ? '<div class="acts"><button class="btn sm" data-act="goProxy">' + st.notice[2] + '</button></div>' : '') + '</div>';
+    }
+    if (S.login) {
+      var m = Math.floor(S.login / 60), s = S.login % 60;
+      h += '<div class="notice warn"><i class="dot"></i><div class="msg"><b>登录模式 · 还剩 <span class="mono">' + pad(m) + ':' + pad(s) + '</span></b> 默认浏览器暂时换成了干净 Chrome' +
+        '<div class="meter"><i style="width:' + (S.login / 1200 * 100).toFixed(1) + '%"></i></div></div>' +
+        '<div class="acts"><button class="btn sm" data-act="extend">续期 20 分钟</button><button class="btn sm" data-act="restore">立刻恢复</button></div></div>';
+    }
+    $('notices').innerHTML = h;
+  }
+
+  function list() {
+    var all = rows();
+    if (S.filter === 'issue') return all.filter(function (r) { return r.r === 'warn' || r.r === 'bad'; });
+    if (S.filter === 'self') return all.filter(function (r) { return r.r === 'self'; });
+    return all;
+  }
+
+  function renderTable() {
+    var all = rows();
+    var issues = all.filter(function (r) { return r.r === 'warn' || r.r === 'bad'; }).length;
+    var selfN = all.filter(function (r) { return r.r === 'self'; }).length;
+    var hasBad = all.some(function (r) { return r.r === 'bad'; });
+    var F = [['all', '全部', all.length, ''], ['issue', '问题', issues, hasBad ? ' bad' : ''], ['self', '自检', selfN, '']];
+    $('filters').innerHTML = F.map(function (f) {
+      return '<button class="tab" role="tab" data-f="' + f[0] + '" aria-selected="' + (S.filter === f[0]) + '">' + f[1] + ' <span class="n' + f[3] + '">' + f[2] + '</span></button>';
+    }).join('');
+
+    var L = list(), h = '';
+    L.forEach(function (r) {
+      var open = S.open === r.id;
+      h += '<tr class="row' + (r.r === 'bad' ? ' leak' : '') + (r.fresh ? ' fresh' : '') + '" tabindex="0" data-id="' + r.id + '" aria-expanded="' + open + '">' +
+        '<td class="t">' + r.t + '</td>' +
+        '<td class="p' + (r.r === 'self' ? ' self' : '') + '">' + esc(r.p) + (r.unk ? '<span class="unk">认不出</span>' : '') + '</td>' +
+        '<td class="o" title="' + esc(r.o) + '">' + esc(r.o) + '</td>' +
+        '<td>' + esc(r.ex) + '</td>' +
+        '<td class="r">' + (r.n > 1 ? '<span class="x">×' + r.n + '</span>' : '') + '<span class="state sm ' + (r.r === 'self' ? 'mute' : r.r) + '"><i class="dot"></i>' + (r.lbl || RLABEL[r.r]) + '</span></td></tr>';
+      if (open) h += '<tr class="more"><td colspan="5"><dl class="kv"><dt>完整地址</dt><dd class="mono">' + esc(r.o) + '</dd><dt>进程</dt><dd class="mono">' + esc(r.proc) + '</dd>' +
+        '<dt>时间</dt><dd>' + (r.n > 1 ? '最早 ' + r.first + '，最近 ' + r.t + '，合并了 ' + r.n + ' 次' : r.t) + '</dd><dt>结果原文</dt><dd>' + esc(r.raw) + '</dd></dl></td></tr>';
+      r.fresh = false;
+    });
+    $('rows').innerHTML = h;
+    var empty = $('empty');
+    empty.hidden = L.length > 0;
+    empty.textContent = S.filter === 'issue' ? '没有要看的连接。被拦下、连不上或漏了的都会出现在这里。' : S.filter === 'self' ? '还没自检过。点左下「自检一遍」。' : '还没有连接记录。Claude 一联网，这里就会出现。';
+    $('footCount').textContent = '显示 ' + L.length + ' 行 · 重复失败已合并';
+  }
+
+  function renderStats() {
+    var drop = S.key === 'proxydown' || S.paused ? 48 : 12;
+    var st = [[group(99637 + extra.length * 3), '放行别的程序（包）', ''], [group(S.key === 'proxydown' ? 0 : 19458), 'Claude 走代理（包）', ''], [group(drop), '扔掉的 Claude 包', drop ? ' bad' : ''], [group(187 + extra.length), '本机中转接住（条）', '']];
+    $('stats').innerHTML = st.map(function (s) { return '<div class="stat"><div class="n' + s[2] + '">' + s[0] + '</div><div class="l">' + s[1] + '</div></div>'; }).join('');
+  }
+
+  function renderTray(st) {
+    $('tray').innerHTML = '<div class="tray-head"><i class="dot ' + st.pill[0] + '" style="color:var(--' + (st.v[0] === 'mute' ? 'muted' : st.v[0]) + ')"></i><span class="name">' + st.v[1].replace('。', '') + ' · ' + st.pill[1] + '</span></div>' +
+      '<button class="tray-item" data-tray="open">打开主页</button>' +
+      '<button class="tray-item" data-tray="clean">干净浏览器<span class="note">走代理的 Chrome</span></button>' +
+      '<button class="tray-item" data-tray="login">' + (S.login ? '关掉登录模式' : '登录模式') + '<span class="note">' + (S.login ? '剩 ' + Math.ceil(S.login / 60) + ' 分钟' : '20 分钟') + '</span></button>' +
+      '<div class="tray-sep"></div>' +
+      '<button class="tray-item" data-tray="pause">' + (S.paused ? '恢复' : '暂停') + '<span class="note">' + (S.paused ? '重新接管' : '立刻断网') + '</span></button>' +
+      '<button class="tray-item" data-tray="exit">退出<span class="note">Claude 会断网</span></button>';
+  }
+
+  // ── 浮层：气泡、对话框 ─────────────────
+  function toast(tone, title, text, go, goFn) {
+    var box = document.createElement('div');
+    box.className = 'toast';
+    box.innerHTML = '<i class="dot ' + tone + '"></i><h4>' + esc(title) + '</h4><button class="x" aria-label="关闭">×</button><p>' + esc(text) + '</p>' + (go ? '<button class="go">' + esc(go) + '</button>' : '');
+    var host = $('toasts');
+    host.innerHTML = '';
+    host.appendChild(box);
+    var kill = function () { if (box.parentNode) box.parentNode.removeChild(box); };
+    box.querySelector('.x').onclick = kill;
+    if (go) box.querySelector('.go').onclick = function () { kill(); showWin(); if (goFn) goFn(); };
+    setTimeout(kill, 6000);
+  }
+
+  var lastFocus = null;
+  function dialog(step, title, body, okText, danger, onOk) {
+    lastFocus = document.activeElement;
+    $('dlgHost').innerHTML = '<div class="scrim" id="scrim"><div class="dlg" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="dlg-step">Claude 防火墙 · ' + esc(step) + '</div>' +
+      '<div class="dlg-body"><h2 class="dlg-title">' + esc(title) + '</h2>' + body + '</div>' +
+      '<div class="dlg-foot"><button class="btn" id="dlgCancel">取消</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" id="dlgOk">' + esc(okText) + '</button></div></div></div>';
+    $('dlgCancel').onclick = closeDialog;
+    $('dlgOk').onclick = function () { if (onOk() !== false) closeDialog(); };
+    $('scrim').onclick = function (e) { if (e.target.id === 'scrim') closeDialog(); };
+    (danger ? $('dlgCancel') : ($('dlgHost').querySelector('input') || $('dlgOk'))).focus();
+  }
+  function closeDialog() { $('dlgHost').innerHTML = ''; if (lastFocus) lastFocus.focus(); }
+
+  var flashTimer = null;
+  function flash(text, tone) {
+    var f = $('flash');
+    f.className = 'flash'; f.style.color = 'var(--' + (tone || 'ok') + ')'; f.textContent = text;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () { f.className = 'flash fade'; }, 3000);
+  }
+
+  // ── 动作 ──────────────────────────────
+  function setState(k) {
+    S.key = k; S.paused = false; S.open = null; S.checksOpen = null; S.filter = 'all';
+    document.querySelectorAll('#demoStates .tab').forEach(function (t) { t.setAttribute('aria-selected', t.dataset.s === k); });
+    render();
+    var st = STATES[k];
+    if (st.toast) toast(st.toast[0], st.toast[1], st.toast[2], st.toast[3], k === 'leak' ? showLeak : goProxy);
+    else $('toasts').innerHTML = '';
+  }
+
+  function selfCheck() {
+    if (S.checking || S.paused) return;
+    S.checking = true; S.checksOpen = true; render();
+    var items = document.querySelectorAll('#checks .check');
+    items.forEach(function (el) { el.querySelector('.dot').className = 'dot mute'; });
+    items.forEach(function (el, i) {
+      setTimeout(function () {
+        var c = cur().checks[i];
+        el.querySelector('.dot').className = 'dot ' + c[0];
+      }, 180 * (i + 1));
+    });
+    setTimeout(function () {
+      S.checking = false;
+      var t = nowHMS();
+      if (S.key !== 'proxydown' && S.key !== 'unprobed') {
+        S.selfAt = nowHM();
+        extra.unshift({ id: 'x' + Date.now(), t: t, p: '自检', o: '160.79.104.10:443', ex: '本机中转', r: 'self', raw: '被本机中转接住并断开：说明拦截在起作用。', proc: '工具自己发的', n: 1, fresh: true });
+        S.checksOpen = null;
+        render();
+        if (S.key === 'leak') flash('自检过了，但那条直连还在：去「设置」重新找一遍 CLI。', 'bad');
+        else flash('自检通过 · ' + S.selfAt + ' · 延迟 96 ms');
+      } else {
+        S.checksOpen = null; render();
+        flash(S.key === 'proxydown' ? '代理不通，自检出不去。先修代理。' : '出口还没查回来，稍后再自检。', 'warn');
+      }
+    }, 180 * 8 + 200);
+  }
+
+  function togglePause() {
+    S.paused = !S.paused; S.checksOpen = null; render();
+    flash(S.paused ? '已暂停：Claude 现在断网。' : '已恢复，重新接管 Claude。', S.paused ? 'warn' : 'ok');
+  }
+
+  function tick() {
+    if (!S.login) return;
+    S.login -= 1;
+    if (S.login <= 0) { endLogin(true); return; }
+    renderNotices(cur());
+    if (S.login % 60 === 0) renderTray(cur());
+  }
+  function startLogin() { S.login = 1200; clearInterval(S.loginTimer); S.loginTimer = setInterval(tick, 1000); render(); flash('登录模式开了：浏览器里登录 Claude 吧。'); }
+  function endLogin(auto) {
+    S.login = 0; clearInterval(S.loginTimer); render();
+    if (auto) toast('ok', '登录模式到期', '已换回默认浏览器：360 安全浏览器。');
+    else flash('已换回默认浏览器：360 安全浏览器。');
+  }
+
+  function goView(v) {
+    S.view = v;
+    document.querySelectorAll('#nav .tab').forEach(function (t) { t.setAttribute('aria-selected', t.dataset.v === v); });
+    ['home', 'proxy', 'settings', 'about'].forEach(function (k) { $('v-' + k).classList.toggle('on', k === v); });
+  }
+  function goProxy() { goView('proxy'); $('host').focus(); }
+  function showLeak() { goView('home'); S.filter = 'issue'; S.open = 'leak'; render(); var r = document.querySelector('tr[data-id="leak"]'); if (r) r.focus(); }
+
+  function showWin() { $('win').classList.remove('hidden'); $('reopen').classList.remove('on'); }
+
+  // ── 代理表单 ──────────────────────────
+  var proto = 'socks5';
+  function fieldErr(id, msg) {
+    var inp = $(id), e = $(id + 'Err');
+    if (msg) { inp.setAttribute('aria-invalid', 'true'); e.hidden = false; e.textContent = msg; } else { inp.removeAttribute('aria-invalid'); e.hidden = true; }
+  }
+  function proxyRun(save) {
+    var host = $('host').value.trim(), port = parseInt($('port').value.trim(), 10), pass = $('pass').value;
+    fieldErr('host'); fieldErr('port'); fieldErr('pass');
+    if (!host) { fieldErr('host', '地址没填。'); $('host').focus(); return; }
+    if (!port || port < 1 || port > 65535) { fieldErr('port', '端口要在 1–65535 之间。'); $('port').focus(); return; }
+    var a = $('btnTestSave'), b = $('btnTest');
+    a.disabled = b.disabled = true;
+    (save ? a : b).textContent = '正在测…';
+    $('proxyHint').textContent = '最多等 12 秒。';
+    $('proxyResult').innerHTML = '';
+    setTimeout(function () {
+      a.disabled = b.disabled = false; a.textContent = '测试并保存'; b.textContent = '只测试';
+      $('proxyHint').textContent = '密码留空 = 用已保存的那个。';
+      var res;
+      if (/timeout/i.test(host)) {
+        fieldErr('host', '12 秒内没有回应。');
+        res = '<div class="notice bad"><i class="dot"></i><div class="msg"><b>没通：12 秒内没有回应。</b>检查地址和端口，或者代理服务是不是停了。' + (save ? '没保存，Claude 还走原来那条。' : '') + '</div></div>';
+      } else if (pass === 'wrong') {
+        fieldErr('pass', '密码被拒。');
+        res = '<div class="notice bad"><i class="dot"></i><div class="msg"><b>没通：端口通，但密码被拒。</b>检查一下密码。' + (save ? '没保存，Claude 还走原来那条。' : '') + '</div></div>';
+      } else if (save) {
+        res = '<div class="notice ok"><i class="dot"></i><div class="msg"><b>通了 · 96 ms，已保存并接管。</b>Claude 断开 1–2 秒后会从 203.0.113.42（新加坡）连回来。看左栏的结论。</div></div>';
+        $('nowProxy').textContent = '现在：' + proto + '://' + host + ':' + port;
+        $('pass').value = '';
+        setState('unprobed');
+        setTimeout(function () { if (S.key === 'unprobed') { setState('ok'); flash('出口查回来了：203.0.113.42'); } }, 2600);
+      } else {
+        res = '<div class="notice ok"><i class="dot"></i><div class="msg"><b>通了 · 96 ms。</b>对外是 203.0.113.42（新加坡 · 住宅网络）。还没保存，点「测试并保存」才接管。</div></div>';
+      }
+      $('proxyResult').innerHTML = res;
+    }, 1200);
+  }
+
+  // ── 绑定 ──────────────────────────────
+  document.querySelectorAll('#demoStates .tab').forEach(function (t) { t.onclick = function () { setState(t.dataset.s); }; });
+  document.querySelectorAll('#demoTheme .tab').forEach(function (t) {
+    t.onclick = function () {
+      document.documentElement.setAttribute('data-theme', t.dataset.t);
+      document.querySelectorAll('#demoTheme .tab').forEach(function (x) { x.setAttribute('aria-selected', x === t); });
+    };
+  });
+  $('demoTray').onclick = function (e) { e.stopPropagation(); $('trayPop').classList.toggle('on'); };
+  document.addEventListener('click', function (e) { if (!e.target.closest('#trayPop') && e.target.id !== 'demoTray') $('trayPop').classList.remove('on'); });
+  $('tray').onclick = function (e) {
+    var it = e.target.closest('[data-tray]'); if (!it) return;
+    $('trayPop').classList.remove('on');
+    var a = it.dataset.tray;
+    if (a === 'open') { showWin(); goView('home'); }
+    if (a === 'clean') toast('ok', '干净浏览器开了', '这个 Chrome 走 203.0.113.42，和你平时的浏览器分开。');
+    if (a === 'login') S.login ? endLogin(false) : startLogin();
+    if (a === 'pause') togglePause();
+    if (a === 'exit') toast('warn', '（原型）退出', '真退出后 Claude Desktop 会断网，看门狗接管。');
+  };
+
+  document.querySelectorAll('#nav .tab').forEach(function (t) { t.onclick = function () { goView(t.dataset.v); }; });
+  $('nav').addEventListener('keydown', function (e) {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('#nav .tab')), i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); goView(n.dataset.v); }
+  });
+
+  $('btnCheck').onclick = selfCheck;
+  $('btnPause').onclick = togglePause;
+  $('btnClean').onclick = function () { flash('干净 Chrome 开了，走 203.0.113.42。'); };
+  $('btnLogin').onclick = function () { S.login ? endLogin(false) : startLogin(); };
+  $('ipbox').onclick = function () {
+    try { navigator.clipboard && navigator.clipboard.writeText('203.0.113.42'); } catch (e) {}
+    $('ipK').textContent = '已复制'; $('ipK').style.color = 'var(--ok)';
+    setTimeout(function () { $('ipK').textContent = '对外 IP · 点一下复制'; $('ipK').style.color = ''; }, 1500);
+  };
+
+  $('notices').onclick = function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var a = b.dataset.act;
+    if (a === 'extend') { S.login = 1200; render(); flash('又给了 20 分钟。'); }
+    if (a === 'restore') endLogin(false);
+    if (a === 'goProxy') goProxy();
+    if (a === 'showLeak') showLeak();
+  };
+
+  $('filters').onclick = function (e) { var t = e.target.closest('[data-f]'); if (!t) return; S.filter = t.dataset.f; S.open = null; renderTable(); };
+  $('rows').onclick = function (e) { var r = e.target.closest('tr.row'); if (!r) return; S.open = S.open === r.dataset.id ? null : r.dataset.id; renderTable(); focusRow(r.dataset.id); };
+  $('rows').addEventListener('keydown', function (e) {
+    var r = e.target.closest('tr.row'); if (!r) return;
+    var all = Array.prototype.slice.call(document.querySelectorAll('#rows tr.row')), i = all.indexOf(r);
+    if (e.key === 'ArrowDown' && all[i + 1]) { e.preventDefault(); all[i + 1].focus(); }
+    if (e.key === 'ArrowUp' && all[i - 1]) { e.preventDefault(); all[i - 1].focus(); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); S.open = S.open === r.dataset.id ? null : r.dataset.id; renderTable(); focusRow(r.dataset.id); }
+  });
+  function focusRow(id) { var r = document.querySelector('tr.row[data-id="' + id + '"]'); if (r) r.focus(); }
+
+  document.querySelectorAll('#seg button').forEach(function (b) {
+    b.onclick = function () { proto = b.dataset.p; document.querySelectorAll('#seg button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); };
+  });
+  $('showPw').onclick = function () { var p = $('pass'); var show = p.type === 'password'; p.type = show ? 'text' : 'password'; this.textContent = show ? '隐藏' : '显示'; };
+  $('btnTestSave').onclick = function () { proxyRun(true); };
+  $('btnTest').onclick = function () { proxyRun(false); };
+
+  $('swAuto').onclick = function () {
+    var on = this.getAttribute('aria-checked') !== 'true';
+    this.setAttribute('aria-checked', on);
+    $('autoP').firstChild.textContent = on ? '开着：开机后 Claude 一启动就被管住。' : '关着：开机后要手动打开工具，没打开之前看门狗让 Claude 断网。';
+  };
+  document.querySelectorAll('[data-why]').forEach(function (l) { l.onclick = function () { var w = $(l.dataset.why); w.hidden = !w.hidden; }; });
+  $('btnRescan').onclick = function () {
+    var b = this; b.disabled = true; b.textContent = '正在找…';
+    setTimeout(function () { b.disabled = false; b.textContent = '重新找一遍'; $('cliP').innerHTML = '认到 1 处：<span class="mono">%APPDATA%\\npm\\claude.cmd</span> · 2.1.337 · 刚刚 ' + nowHM() + ' 找过'; }, 900);
+  };
+  $('btnManual').onclick = function () {
+    dialog('手动指定 CLI', '指定 Claude CLI 的位置',
+      '<p>把 claude.cmd 或 cli.js 的完整路径贴进来，存完立刻重新认一遍。</p><label class="field">路径<input class="input mono" id="cliPath" placeholder="C:\\Users\\你\\AppData\\Roaming\\npm\\claude.cmd"><span class="err" id="cliPathErr" hidden></span></label>',
+      '存这个位置', false, function () {
+        var v = $('cliPath').value.trim();
+        if (!v) { $('cliPath').setAttribute('aria-invalid', 'true'); $('cliPathErr').hidden = false; $('cliPathErr').textContent = '路径是空的。'; $('cliPath').focus(); return false; }
+        if (!/(claude\.cmd|cli\.js)$/i.test(v)) { $('cliPath').setAttribute('aria-invalid', 'true'); $('cliPathErr').hidden = false; $('cliPathErr').textContent = '要指到 claude.cmd 或 cli.js 本身，不是文件夹。'; $('cliPath').focus(); return false; }
+        $('cliP').innerHTML = '你指定的：<span class="mono">' + esc(v) + '</span>';
+      });
+  };
+  $('btnRelease').onclick = function () {
+    dialog('紧急解除', '要紧急解除吗？', '<p>规则全部撤掉以后，Claude 会直接从你家宽带连出去，<b>不再受管</b>。想恢复的话，要重新打开工具。</p>', '撤掉规则', true, function () {
+      toast('warn', '（原型）已紧急解除', '真实场景里 Claude 此刻恢复直连，主页结论会变成「没在管。」');
+    });
+  };
+  $('btnUninstall').onclick = function () {
+    dialog('卸载 · 第 1 步 / 共 2 步', '卸载 Claude 防火墙？', '<p>第一步先撤掉规则，Claude 恢复直连。之后可能要求重启一次电脑。</p><p>你填的代理会一起删掉。</p>', '卸载', true, function () {
+      toast('warn', '（原型）开始卸载', '真实场景里这里会启动卸载程序。');
+    });
+  };
+  document.querySelectorAll('[data-toast]').forEach(function (b) { b.onclick = function () { toast('ok', '打开文件夹', b.dataset.toast); }; });
+  $('btnDiag').onclick = function () {
+    try { navigator.clipboard && navigator.clipboard.writeText('Claude 防火墙 0.9.0 · 结论 ' + cur().v[1] + ' · 本机中转 43871'); } catch (e) {}
+    this.textContent = '已复制'; var b = this; setTimeout(function () { b.textContent = '复制诊断信息'; }, 1500);
+  };
+
+  $('btnClose').onclick = function () {
+    $('win').classList.add('hidden'); $('reopen').classList.add('on');
+    if (S.firstHide) { S.firstHide = false; toast('ok', '还在托盘里管着', '关掉窗口不会停止保护。右键托盘图标可以退出。'); }
+  };
+  $('btnReopen').onclick = showWin;
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if ($('dlgHost').innerHTML) closeDialog();
+    else $('trayPop').classList.remove('on');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

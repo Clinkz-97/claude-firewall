@@ -1,0 +1,13 @@
+<!-- @dsCard group="状态" height=200 -->
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>Verdict</title>
+<style>body{padding:20px;background:var(--canvas)} .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center} .col{display:flex;flex-direction:column;gap:10px} .cap{font-size:12px;color:var(--muted);margin:0 0 6px}</style></head>
+<body>
+<div class="row" style="gap:32px;align-items:flex-start">
+<div style="width:220px"><div class="who">受管：Claude Desktop + CLI</div><h1 class="verdict ok" style="margin-top:6px">没漏。</h1><p class="verdict-sub">Claude 上网只从你填的代理出去，下面每一项都过了。</p></div>
+<div style="width:220px"><div class="who">受管：Claude Desktop + CLI</div><h1 class="verdict bad" style="margin-top:6px">漏了。</h1><p class="verdict-sub">Claude CLI 有 1 条连接没走代理，从你家宽带出去了。</p></div>
+<div style="width:220px"><div class="who">受管：Claude Desktop + CLI</div><h1 class="verdict mute" style="margin-top:6px">已暂停。</h1><p class="verdict-sub">认得出的 Claude 现在一条都出不去。点「恢复」重新接管。</p></div>
+</div>
+</body>
+</html>

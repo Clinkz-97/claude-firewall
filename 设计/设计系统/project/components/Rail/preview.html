@@ -1,0 +1,18 @@
+<!-- @dsCard group="外壳" height=600 -->
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>Rail</title>
+<style>body{padding:20px;background:var(--canvas)} .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center} .col{display:flex;flex-direction:column;gap:10px} .cap{font-size:12px;color:var(--muted);margin:0 0 6px}</style></head>
+<body>
+<div class="rail" style="width:256px;height:560px;border:1px solid var(--hairline);border-radius:var(--radius-lg);overflow:hidden">
+<div class="rail-scroll">
+<div><div class="who">受管：Claude Desktop + CLI</div></div>
+<span class="state warn"><i class="dot"></i>有 1 处要看</span>
+<div><h1 class="verdict ok">没漏。</h1><p class="verdict-sub">Claude 上网只从你填的代理出去。有一个 Node 进程认不出主人，已放行。</p></div>
+<div class="checks"><button class="checks-head" aria-expanded="false"><span>7 项检查 · 6 过 1 注意</span><svg class="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5l3 3 3-3"/></svg></button></div>
+<div class="ipbox"><span class="k">对外 IP · 点一下复制</span><span class="ip">203.0.113.42</span><span class="meta">新加坡 · 住宅网络（不是机房）</span><span class="tz">出口时区 Asia/Singapore</span></div>
+</div>
+<div class="rail-actions"><button class="btn primary block">自检一遍</button><button class="btn block">暂停</button><div class="btn-row"><button class="btn">干净浏览器</button><button class="btn">登录模式</button></div><div class="hint">干净浏览器：开一个走代理的 Chrome · 登录模式：20 分钟内把默认浏览器换成它</div></div>
+</div>
+</body>
+</html>

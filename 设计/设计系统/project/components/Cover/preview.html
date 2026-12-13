@@ -1,0 +1,49 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Claude 防火墙</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); overflow: hidden; }
+  .cover { position: relative; width: 960px; height: 288px; overflow: hidden; }
+  .art { position: absolute; top: 0; left: 480px; width: 480px; height: 288px; overflow: hidden; }
+  .art svg { display: block; }
+  .brand { fill: var(--primary); }
+  .deep { fill: var(--surface-dark); }
+  .tint { fill: var(--surface-strong); }
+  .okc { fill: var(--ok); }
+  .blk { rx: var(--radius-lg); }
+  .pill { rx: var(--radius-lg); }
+  .cut { fill: none; stroke: var(--canvas); }
+  .words { position: absolute; left: var(--space-7); bottom: var(--space-6); max-width: 440px; }
+  .name { margin: 0; font: 400 104px/0.95 var(--font-display); letter-spacing: -2px; color: var(--ink); }
+  .tag { margin: var(--space-3) 0 0 4px; font-size: 14px; line-height: 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      primary 192×232 slab bled off the top (the identity, largest) · surface-dark 264×168 bleeding off the right edge (the toast/product dark) · surface-strong 120×56 tint · ok 64×24 pill once (it only ever means 没漏) — ≈38% of 960×288
+  arrangement one tall coral slab with satellites, bottoms on one line space-6 above the edge, space-4 gutters
+  pattern     literal motif, the full stop: the voice ends every verdict with 「。」, so one big ring (stroke space-4) is cut out of the slab and the dark block in the ground colour (canvas), echoed by one small ring
+  scales      sides in space-2 multiples; gutters space-4; corners radius-lg; pill rx radius-lg (half of 24); ring stroke space-4, r = space-7 + space-2
+-->
+<rect class="brand blk" x="24" y="-16" width="192" height="240" rx="12"/>
+<rect class="tint blk" x="232" y="24" width="120" height="56" rx="12"/>
+<rect class="okc pill" x="368" y="40" width="64" height="24" rx="12"/>
+<rect class="deep blk" x="232" y="96" width="264" height="160" rx="12"/>
+<circle class="cut" cx="216" cy="192" r="56" stroke-width="16"/>
+<circle class="cut" cx="408" cy="216" r="12" stroke-width="6"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Claude<br>防火墙</h1>
+<p class="tag">结论先于证据，纸面胜过控制台。</p>
+</div>
+</div>
+</body>
+</html>

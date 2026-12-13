@@ -1,0 +1,25 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+## 运行产物
+logs/
+*.log
+*.etl
+
+## 第三方二进制的体积大户（DLL 与 SYS 保留，用于安装时随包分发）
+tools/windivert/**/*.exe
+tools/windivert/**/*.lib
+tools/windivert/**/doc/
+tools/windivert/**/include/
+
+## 编辑器
+.idea/
+.vscode/
+
+# 打包产物（自包含，体积大，不进仓库）
+dist/

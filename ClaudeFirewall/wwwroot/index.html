@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Claude 防火墙</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <!-- 左栏：上段可滚动状态与证据，下段动作钉死在底部 -->
+  <aside class="rail">
+    <div class="rail-scroll">
+      <div class="brand">
+        <img class="brand-icon" src="app-icon.png" alt="">
+        <div class="brand-txt">
+          <span class="brand-name">Claude 防火墙</span>
+          <span class="who">受管：Desktop + CLI</span>
+        </div>
+      </div>
+
+      <span class="state mute" id="pill"><i class="dot"></i><span id="pillText">正在起来</span></span>
+
+      <div>
+        <h1 class="verdict mute" id="verdict">等一下。</h1>
+        <p class="verdict-sub" id="sub">程序刚起来，正在装本机中转。</p>
+      </div>
+
+      <div class="checks" id="checks"></div>
+
+      <button class="ipbox" id="ipbox" type="button" title="点一下复制对外 IP" disabled>
+        <span class="k" id="ipK">对外 IP · 点一下复制</span>
+        <span class="ip" id="ip">查不到</span>
+        <span class="meta" id="ipMeta">还没经代理查过</span>
+        <span class="tz" id="ipTz"></span>
+      </button>
+    </div>
+
+    <div class="rail-actions">
+      <button class="btn primary block" id="btnSelfCheck" type="button">自检一遍</button>
+      <button class="btn block" id="btnPause" type="button">暂停</button>
+      <div class="btn-row">
+        <button class="btn" id="btnCleanBrowser" type="button" title="用防火墙当前代理打开隔离干净 Chrome（不改默认浏览器）">干净浏览器</button>
+        <button class="btn" id="btnLoginMode" type="button" title="临时把系统默认浏览器切为干净 Chrome，20 分钟后自动恢复">登录模式</button>
+      </div>
+      <div class="flash" id="flash" role="status" aria-live="polite"></div>
+      <div class="hint" id="actHint">干净浏览器：开走代理的 Chrome · 登录模式：20 分钟换默认浏览器</div>
+    </div>
+  </aside>
+
+  <!-- 右栏：第一行固定四标签导航 -->
+  <section class="content">
+    <nav class="navbar" aria-label="主导航">
+      <div class="tabs" role="tablist" id="nav">
+        <button class="tab" role="tab" type="button" data-v="home" aria-selected="true">主页</button>
+        <button class="tab" role="tab" type="button" data-v="proxy" aria-selected="false">代理</button>
+        <button class="tab" role="tab" type="button" data-v="settings" aria-selected="false">设置</button>
+        <button class="tab" role="tab" type="button" data-v="about" aria-selected="false">关于</button>
+      </div>
+      <span class="spacer"></span>
+      <span class="ver" id="navVer">v0.10.0</span>
+    </nav>
+
+    <div class="notices" id="notices"></div>
+
+    <!-- 视图 1：主页（连接明细） -->
+    <div class="view on" id="v-home" role="tabpanel">
+      <div class="pane-head">
+        <h2 class="pane-title">连接明细</h2>
+        <span class="spacer"></span>
+        <div class="tabs" role="tablist" id="filters"></div>
+      </div>
+
+      <div class="cbody" id="cbody">
+        <table class="tbl">
+          <colgroup>
+            <col style="width:74px">
+            <col style="width:120px">
+            <col>
+            <col style="width:76px">
+            <col style="width:116px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>程序</th>
+              <th>要去哪</th>
+              <th>走的出口</th>
+              <th class="r">结果</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>还没有连接记录。Claude 一联网，这里就会出现。</div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="foot">
+        <span id="footLeft">本机中转 <span class="mono">127.0.0.1:43871</span> · 明细只在内存里，最多 200 条</span>
+        <span class="spacer"></span>
+        <span id="footCount">显示 0 行</span>
+      </div>
+    </div>
+
+    <!-- 视图 2：代理 -->
+    <div class="view" id="v-proxy" role="tabpanel">
+      <div class="pane-head">
+        <h2 class="pane-title">填一条代理</h2>
+      </div>
+      <div class="form">
+        <p class="lede">工具不卖代理、不挑服务商。把你自己租的机器或买的代理填进来，测通就接管。</p>
+
+        <div class="field">
+          <span>协议</span>
+          <div class="seg" id="seg">
+            <button type="button" aria-pressed="true" data-p="socks5">SOCKS5</button>
+            <button type="button" aria-pressed="false" data-p="http">HTTP CONNECT</button>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <label class="field">
+            <span>地址</span>
+            <input class="input mono" id="host" placeholder="例如 203.0.113.10 或 sg.example.com" spellcheck="false" autocomplete="off">
+            <span class="err" id="hostErr" hidden></span>
+          </label>
+          <label class="field">
+            <span>端口</span>
+            <input class="input mono" id="port" placeholder="1080" autocomplete="off">
+            <span class="err" id="portErr" hidden></span>
+          </label>
+        </div>
+
+        <div class="grid-eq">
+          <label class="field">
+            <span>用户名（不用就空着）</span>
+            <input class="input mono" id="user" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>密码</span>
+            <span class="pw">
+              <input class="input" id="pass" type="password" placeholder="不用就空着" autocomplete="off">
+              <button class="show" id="showPw" type="button" title="只显示或隐藏你刚输入的新密码，不显示已保存的旧密码">显示</button>
+            </span>
+            <span class="err" id="passErr" hidden></span>
+          </label>
+        </div>
+
+        <div class="btns">
+          <button class="btn primary" id="btnTestSave" type="button">测试并保存</button>
+          <button class="btn ghost" id="btnTest" type="button">只测试</button>
+          <span class="hint" id="proxyHint">测通了才会保存，没通不会动原来的设置。</span>
+        </div>
+
+        <div id="proxyResult"></div>
+
+        <p class="lede">域名交给代理去解析，本机不先查一次——本机查一次域名，就相当于向你的宽带暴露了一次。保存那一刻 Claude 会断 1–2 秒再连上，这是切换出口的正常反应。</p>
+      </div>
+      <div class="foot">
+        <span id="nowProxy">现在：还没配</span>
+        <span class="spacer"></span>
+        <span>密码用 Windows DPAPI 加密存盘</span>
+      </div>
+    </div>
+
+    <!-- 视图 3：设置 -->
+    <div class="view" id="v-settings" role="tabpanel">
+      <div class="pane-head">
+        <h2 class="pane-title">设置</h2>
+      </div>
+      <div class="form" style="gap:0">
+        <div id="settingsFeedback" style="margin-bottom:8px"></div>
+
+        <div class="setrow">
+          <div class="txt">
+            <h3>开机自动启动</h3>
+            <p><span id="autoText">正在查开机自启状态…</span> <button class="link" type="button" data-why="whyAuto">为什么？</button></p>
+            <p class="why" id="whyAuto" hidden>走的是 Windows 任务计划程序，因为普通启动项拿不到管理员权限，起来了也拦不住 Claude。改完立刻生效，不用重启。</p>
+          </div>
+          <button class="sw" role="switch" aria-checked="false" id="swAuto" type="button" aria-label="开机自动启动"></button>
+        </div>
+
+        <div class="setrow">
+          <div class="txt">
+            <h3>Claude CLI</h3>
+            <p id="cliSummary">正在查已安装的 Claude CLI…</p>
+            <p>
+              <button class="link" type="button" id="btnManualCli">自动没认出？手动指定位置…</button>
+              <span id="cliManualTag" hidden></span>
+            </p>
+          </div>
+          <button class="btn sm" id="btnRescan" type="button">重新找一遍</button>
+        </div>
+
+        <div class="setrow">
+          <div class="txt">
+            <h3>紧急解除</h3>
+            <p>撤掉全部规则并退出防火墙，Claude 恢复直连、不再受管。开始菜单里也有这一项，工具打不开时用。</p>
+          </div>
+          <button class="btn sm" id="btnRelease" type="button">紧急解除…</button>
+        </div>
+
+        <div class="setrow">
+          <div class="txt">
+            <h3>卸载</h3>
+            <p>第一步恢复默认浏览器并撤掉规则，再删程序文件，之后可能要求重启一次电脑。</p>
+          </div>
+          <button class="btn sm" id="btnUninstall" type="button">卸载…</button>
+        </div>
+      </div>
+      <div class="foot">
+        <span>改动立即生效，不用重启工具</span>
+      </div>
+    </div>
+
+    <!-- 视图 4：关于 -->
+    <div class="view" id="v-about" role="tabpanel">
+      <div class="pane-head">
+        <h2 class="pane-title">关于</h2>
+      </div>
+      <div class="about">
+        <div class="about-hero">
+          <img src="app-icon.png" alt="Claude 防火墙">
+          <div>
+            <div class="h-title">Claude 防火墙</div>
+            <div class="h-sub">把 Claude Desktop 和 Claude CLI 的外连锁死在你指定的代理里，断了宁可断网也不退回直连。</div>
+          </div>
+        </div>
+
+        <dl class="kv">
+          <dt>版本</dt>
+          <dd><span class="mono" id="aboutVer">0.10.0</span></dd>
+
+          <dt>怎么更新</dt>
+          <dd>运行新版本的安装包即可，代理配置、干净浏览器资料和设置都会保留。</dd>
+
+          <dt>设置文件</dt>
+          <dd>
+            <span class="mono" id="aboutDir">%LOCALAPPDATA%\ClaudeFirewall</span>
+            <button class="btn sm" id="btnOpenDir" type="button">打开文件夹</button>
+          </dd>
+
+          <dt>工具打不开时</dt>
+          <dd>开始菜单 → Claude 防火墙 → 紧急解除 Claude 断网</dd>
+
+          <dt>求助</dt>
+          <dd>
+            把诊断摘要贴给帮你的人（不含代理密码）。
+            <button class="btn sm" id="btnDiag" type="button">复制诊断信息</button>
+          </dd>
+        </dl>
+
+        <p class="disc">这是一个第三方自用工具，和 Anthropic 没有官方关系。它只管 Claude 的流量走哪条路，不判断代理 IP 纯不纯净，也不保证账号不被风控。</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="dlgHost"></div>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const CF = window.CFApp;
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  function post(msg) {
+    if (window.chrome && chrome.webview) chrome.webview.postMessage(msg);
+  }
+
+  // ── 主题同步（宿主推送优先，同时监听系统 prefers-color-scheme）──
+  let hostThemePinned = false;
+  function applyTheme(t, fromHost) {
+    if (fromHost) hostThemePinned = true;
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }
+  const mediaDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+  if (mediaDark) {
+    applyTheme(mediaDark.matches ? 'dark' : 'light', false);
+    const onChange = e => { if (!hostThemePinned) applyTheme(e.matches ? 'dark' : 'light', false); };
+    if (mediaDark.addEventListener) mediaDark.addEventListener('change', onChange);
+  }
+  window.setTheme = t => applyTheme(t, true);
+
+  // ── 前端状态 ───────────────────────────
+  const ui = {
+    view: 'home',
+    filter: 'all',
+    openRowId: null,
+    checksOpen: null,
+    openCheckWhy: new Set(),
+    proxyProtocol: 'socks5',
+    proxyDirty: false,
+    proxyBusy: false,
+    savedProxyHost: '',
+    savedProxyUser: '',
+    savedHasPassword: false,
+    savedCliPath: '',
+    lastNoticeSeen: '',
+    lastErrorSeen: '',
+    lastSelfCheckAt: '',
+    flashTimer: null,
+    ipCopyTimer: null,
+    diagCopyTimer: null,
+    lastFocus: null,
+    snap: null,
+    htmlCache: {},
+    noticeStructKey: '',
+  };
+
+  function setHtmlIfChanged(id, html) {
+    if (ui.htmlCache[id] === html) return false;
+    ui.htmlCache[id] = html;
+    $(id).innerHTML = html;
+    return true;
+  }
+
+  function showFlash(text, tone) {
+    const f = $('flash');
+    if (!text) return;
+    f.className = 'flash';
+    f.style.color = 'var(--' + (tone || 'ok') + ')';
+    f.textContent = text;
+    clearTimeout(ui.flashTimer);
+    ui.flashTimer = setTimeout(() => { f.className = 'flash fade'; }, 3500);
+  }
+
+  function fmtCountdown(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+  }
+
+  // ── 导航切视图（D1：单页不刷新）──────────
+  function switchView(v) {
+    if (!['home', 'proxy', 'settings', 'about'].includes(v)) v = 'home';
+    ui.view = v;
+    document.querySelectorAll('#nav .tab').forEach(t => {
+      t.setAttribute('aria-selected', t.dataset.v === v ? 'true' : 'false');
+    });
+    ['home', 'proxy', 'settings', 'about'].forEach(k => {
+      $('v-' + k).classList.toggle('on', k === v);
+    });
+  }
+  window.switchView = switchView;
+
+  // 支持初始 hash（兼容旧跳转）
+  if (location.hash) {
+    const h = location.hash.replace(/^#/, '');
+    if (['home', 'proxy', 'settings', 'about'].includes(h)) switchView(h);
+  }
+
+  // ── 对话框（可访问性：role=dialog / Esc / 危险按钮默认焦点在取消）──
+  function openDialog(step, title, bodyHtml, okText, danger, onOk) {
+    ui.lastFocus = document.activeElement;
+    $('dlgHost').innerHTML =
+      '<div class="scrim" id="scrim">' +
+        '<div class="dlg" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+          '<div class="dlg-step">Claude 防火墙 · ' + esc(step) + '</div>' +
+          '<div class="dlg-body"><h2 class="dlg-title">' + esc(title) + '</h2>' + bodyHtml + '</div>' +
+          '<div class="dlg-foot">' +
+            '<button class="btn" id="dlgCancel" type="button">取消</button>' +
+            '<button class="btn ' + (danger ? 'danger' : 'primary') + '" id="dlgOk" type="button">' + esc(okText) + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    $('dlgCancel').onclick = closeDialog;
+    $('dlgOk').onclick = () => { if (onOk() !== false) closeDialog(); };
+    $('scrim').onclick = e => { if (e.target.id === 'scrim') closeDialog(); };
+    const focusTarget = danger
+      ? $('dlgCancel')
+      : ($('dlgHost').querySelector('input') || $('dlgOk'));
+    if (focusTarget) focusTarget.focus();
+  }
+
+  function closeDialog() {
+    $('dlgHost').innerHTML = '';
+    if (ui.lastFocus && typeof ui.lastFocus.focus === 'function') ui.lastFocus.focus();
+    ui.lastFocus = null;
+  }
+
+  // ── 代理表单辅助（D3 / D4）──────────────
+  function setProtocol(p) {
+    ui.proxyProtocol = p === 'http' ? 'http' : 'socks5';
+    document.querySelectorAll('#seg button').forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.p === ui.proxyProtocol ? 'true' : 'false');
+    });
+  }
+
+  function setFieldErr(id, msg) {
+    const inp = $(id);
+    const err = $(id + 'Err');
+    if (msg) {
+      inp.setAttribute('aria-invalid', 'true');
+      err.hidden = false;
+      err.textContent = msg;
+    } else {
+      inp.removeAttribute('aria-invalid');
+      err.hidden = true;
+      err.textContent = '';
+    }
+  }
+
+  function updatePasswordUi() {
+    const pass = $('pass');
+    const curHost = $('host').value.trim().toLowerCase();
+    const curUser = $('user').value.trim();
+    const sameHost = curHost === (ui.savedProxyHost || '').toLowerCase();
+    const sameUser = curUser === (ui.savedProxyUser || '');
+    const canKeep = ui.savedHasPassword && sameHost && sameUser;
+    pass.placeholder = canKeep ? '已保存，不显示（留空沿用）' : '不用就空着';
+    if (!ui.proxyBusy) {
+      $('proxyHint').textContent = canKeep
+        ? '密码留空 = 沿用已保存的密码。改端口不用重填。'
+        : '测通了才会保存，没通不会动原来的设置。';
+    }
+  }
+
+  function setProxyBusy(busy, mode) {
+    ui.proxyBusy = busy;
+    $('btnTestSave').disabled = busy;
+    $('btnTest').disabled = busy;
+    $('btnTestSave').textContent = busy && mode === 'save' ? '正在测并保存…' : '测试并保存';
+    $('btnTest').textContent = busy && mode === 'test' ? '正在测…' : '只测试';
+    if (busy) {
+      $('proxyHint').textContent = '最多等 12 秒。';
+    } else {
+      updatePasswordUi();
+    }
+  }
+
+  function submitProxy(saveAfterTest) {
+    setFieldErr('host', '');
+    setFieldErr('port', '');
+    setFieldErr('pass', '');
+
+    const host = $('host').value.trim();
+    const portStr = $('port').value.trim();
+    const port = /^\d+$/.test(portStr) ? Number(portStr) : 0;
+    const user = $('user').value.trim();
+    const pass = $('pass').value;
+    const sameHost = host.toLowerCase() === (ui.savedProxyHost || '').toLowerCase();
+    const sameUser = user === (ui.savedProxyUser || '');
+    const keepPassword = ui.savedHasPassword && sameHost && sameUser && !pass;
+
+    if (!host) {
+      setFieldErr('host', '地址没填。');
+      $('host').focus();
+      return;
+    }
+    if (!port || port < 1 || port > 65535) {
+      setFieldErr('port', '端口要填 1–65535 之间的整数。');
+      $('port').focus();
+      return;
+    }
+    if (user && !pass && !keepPassword) {
+      setFieldErr('pass', ui.savedHasPassword ? '换了服务器地址或用户名，请重新填入密码。' : '填了用户名就得填密码。');
+      $('pass').focus();
+      return;
+    }
+
+    setProxyBusy(true, saveAfterTest ? 'save' : 'test');
+    $('proxyResult').innerHTML =
+      '<div class="notice warn"><i class="dot"></i><div class="msg">正在经代理测试连接…</div></div>';
+
+    post({
+      cmd: saveAfterTest ? 'proxyTestAndSave' : 'proxyTest',
+      protocol: ui.proxyProtocol,
+      host,
+      port,
+      username: user,
+      password: pass,
+      keepPassword,
+    });
+  }
+
+  // ── 渲染主函数（每秒接收宿主快照）────────
+  function render(s) {
+    if (!s) return;
+    ui.snap = s;
+
+    // 1. 左栏结论（B7/B8 前端拆句）
+    const v = CF.splitVerdict(s);
+    $('pill').className = 'state ' + v.pillTone;
+    $('pillText').textContent = v.pillText;
+    $('verdict').className = 'verdict ' + v.verdictTone;
+    $('verdict').textContent = v.verdictText;
+    $('sub').textContent = v.subline;
+
+    // 2. 可折叠检查项（C2/C3）
+    renderChecks(s);
+
+    // 3. 对外 IP 块（C4 / D8）
+    const hasIp = !!s.exitAddress;
+    $('ipbox').disabled = !hasIp;
+    $('ip').textContent = hasIp ? s.exitAddress : '查不到';
+    $('ipMeta').textContent = CF.formatExitMeta(s);
+
+    const tzEl = $('ipTz');
+    if (hasIp && s.timezoneMismatch) {
+      tzEl.textContent = '时区对不上：' + (s.timezoneDetail || (s.exitTimezone + ' vs ' + (s.localTimezone || '本机')));
+      tzEl.className = 'tz warn';
+    } else if (hasIp && s.exitTimezone) {
+      tzEl.textContent = '出口时区 ' + s.exitTimezone + (s.exitSource ? ' · ' + s.exitSource : '');
+      tzEl.className = 'tz';
+    } else if (hasIp && s.exitSource) {
+      tzEl.textContent = '探测源 ' + s.exitSource;
+      tzEl.className = 'tz';
+    } else {
+      tzEl.textContent = '';
+      tzEl.className = 'tz';
+    }
+
+    // 4. 钉住的动作按钮（A5 / D5 / D7）
+    const scBtn = $('btnSelfCheck');
+    scBtn.disabled = !!s.selfChecking || !!s.paused;
+    scBtn.textContent = s.selfChecking ? '正在查…' : '自检一遍';
+    scBtn.className = 'btn block' + (s.paused ? '' : ' primary');
+
+    const pBtn = $('btnPause');
+    pBtn.textContent = s.paused ? '恢复' : '暂停';
+    pBtn.className = 'btn block' + (s.paused ? ' primary' : '');
+
+    const loginBtn = $('btnLoginMode');
+    loginBtn.textContent = s.loginModeActive ? '关掉登录' : '登录模式';
+    loginBtn.className = 'btn' + (s.loginModeActive ? ' warn-on' : '');
+
+    $('actHint').textContent = s.paused
+      ? '暂停中不能自检。点「恢复」重新接管，不用确认。'
+      : '干净浏览器：开走代理的 Chrome · 登录模式：20 分钟换默认浏览器';
+
+    // 5. 自动淡出的一次性消息（C5 / C6）
+    if (s.cleanBrowserError && s.cleanBrowserError !== ui.lastErrorSeen) {
+      ui.lastErrorSeen = s.cleanBrowserError;
+      showFlash(CF.formatNoticeText(s.cleanBrowserError), 'bad');
+    } else if (!s.cleanBrowserError) {
+      ui.lastErrorSeen = '';
+    }
+
+    if (s.cleanBrowserNotice && s.cleanBrowserNotice !== ui.lastNoticeSeen) {
+      ui.lastNoticeSeen = s.cleanBrowserNotice;
+      showFlash(CF.formatNoticeText(s.cleanBrowserNotice), 'ok');
+    }
+
+    if (s.selfCheckTime && s.selfCheckTime !== ui.lastSelfCheckAt) {
+      const firstInit = !ui.lastSelfCheckAt;
+      ui.lastSelfCheckAt = s.selfCheckTime;
+      if (!firstInit && s.selfCheckPassed === true) {
+        showFlash('自检通过 · ' + CF.fmtHM(s.selfCheckTime), 'ok');
+      } else if (!firstInit && s.selfCheckPassed === false && !s.selfCheckInconclusive) {
+        showFlash('自检未通过，请看连接明细。', 'bad');
+      }
+    }
+
+    // 6. 顶栏版本 & 通知条（D6）
+    const verStr = s.version || '0.10.0';
+    $('navVer').textContent = 'v' + verStr;
+    $('aboutVer').textContent = verStr;
+    if (s.configDir) $('aboutDir').textContent = s.configDir;
+    renderNotices(s);
+
+    // 7. 主页明细表 & 计数栏（B1-B6）
+    renderTable(s);
+    renderStats(s);
+    setHtmlIfChanged('footLeft',
+      '本机中转 <span class="mono">127.0.0.1:' + esc(s.gatewayPort || 43871) + '</span> · 明细只在内存里，最多 200 条');
+
+    // 8. 代理页同步（未编辑时才自动回填，绝不冲掉填到一半的表单）
+    ui.savedProxyHost = (s.proxyHost || '').trim();
+    ui.savedProxyUser = (s.proxyUser || '').trim();
+    ui.savedHasPassword = !!s.proxyHasPassword;
+    if (!ui.proxyDirty && s.proxyConfigured && s.proxyHost) {
+      $('host').value = s.proxyHost;
+      $('port').value = s.proxyPort || '';
+      $('user').value = s.proxyUser || '';
+      setProtocol(s.proxyProtocol === 'http' ? 'http' : 'socks5');
+    }
+    updatePasswordUi();
+    $('nowProxy').textContent = s.proxyConfigured
+      ? '现在：' + (s.proxyProtocol === 'http' ? 'http' : 'socks5') + '://' + s.proxyHost + ':' + s.proxyPort + (s.proxyHasPassword ? '（已存密码）' : '')
+      : '现在：还没配';
+
+    // 9. 设置页同步（D9 / D10 / F2）
+    const sw = $('swAuto');
+    sw.setAttribute('aria-checked', s.autoStartEnabled ? 'true' : 'false');
+    sw.disabled = false;
+    $('autoText').textContent = s.autoStartEnabled
+      ? '开着：开机后 Claude 一启动就被管住。'
+      : '关着：开机后需手动打开工具。';
+
+    ui.savedCliPath = (s.cliPath || '').trim();
+    renderCliSettings(s);
+  }
+
+  function renderChecks(s) {
+    const mapped = (s.checks || []).map(c => CF.mapCheckRow(c, s));
+    const bad = mapped.filter(c => c.level === 'bad').length;
+    const warn = mapped.filter(c => c.level === 'warn').length;
+    const mute = mapped.filter(c => c.level === 'mute').length;
+    const okN = mapped.length - bad - warn - mute;
+
+    const parts = [];
+    if (mapped.length > 0 && okN === mapped.length) {
+      parts.push('全过');
+    } else {
+      if (okN) parts.push(okN + ' 过');
+      if (bad) parts.push(bad + ' 不过');
+      if (warn) parts.push(warn + ' 注意');
+      if (mute) parts.push(mute + ' 待定');
+    }
+
+    const open = ui.checksOpen === null ? (bad + warn > 0) : ui.checksOpen;
+    let html =
+      '<button class="checks-head" id="checksHead" type="button" aria-expanded="' + open + '">' +
+        '<span>' + mapped.length + ' 项检查 · ' + (parts.join(' ') || '待查') + '</span>' +
+        '<svg class="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5l3 3 3-3"/></svg>' +
+      '</button>';
+
+    if (open) {
+      for (const c of mapped) {
+        const showWhy = (c.level === 'warn' || c.level === 'bad' || ui.openCheckWhy.has(c.key)) && c.why;
+        html +=
+          '<div class="check" data-ckey="' + esc(c.key) + '">' +
+            '<i class="dot ' + esc(c.level) + '"></i>' +
+            '<span class="k">' + esc(c.label) + '</span>' +
+            '<span class="v' + (c.level === 'warn' || c.level === 'bad' ? ' ' + c.level : '') + '" title="' + esc(c.value) + '">' + esc(c.value) + '</span>' +
+            (showWhy ? '<span class="check-why">' + esc(c.why) + '</span>' : '') +
+          '</div>';
+      }
+    }
+
+    setHtmlIfChanged('checks', html);
+  }
+
+  function renderNotices(s) {
+    const isLeak = !s.paused && s.selfCheckPassed === false && !s.selfCheckInconclusive;
+    const isProxyDown = !s.paused && s.proxyConfigured && s.exitChecked && !s.exitAddress;
+    const isLocalProxy = !s.paused && !isLeak && !isProxyDown && s.localProxyBlockedCount > 0;
+    const isTz = !s.paused && !isLeak && !isProxyDown && !isLocalProxy && s.timezoneMismatch && !!s.exitAddress;
+    const cbErr = (s.cleanBrowserError || '').trim();
+    const loginOn = !!s.loginModeActive;
+    const rem = Math.max(0, s.loginModeRemainingSeconds || 0);
+    const pct = Math.min(100, Math.max(0, (rem / 1200) * 100)).toFixed(1);
+
+    const structKey = [
+      isLeak ? 'L' : '',
+      isProxyDown ? 'P' : '',
+      isLocalProxy ? ('B:' + s.localProxyBlockedCount + ':' + (s.localProxyBlockedDetail || '')) : '',
+      isTz ? ('T:' + (s.timezoneDetail || s.exitTimezone || '')) : '',
+      cbErr ? ('E:' + cbErr) : '',
+      loginOn ? 'M' : '',
+    ].join('|');
+
+    // 结构未变时只原地更新登录模式倒计时数字与进度条，不重建按钮节点，避免点击失效或选区丢失。
+    if (structKey === ui.noticeStructKey) {
+      if (loginOn) {
+        const cd = $('loginCountdown');
+        const fill = $('loginMeterFill');
+        if (cd) cd.textContent = fmtCountdown(rem);
+        if (fill) fill.style.width = pct + '%';
+      }
+      return;
+    }
+
+    ui.noticeStructKey = structKey;
+    let html = '';
+
+    if (isLeak) {
+      html +=
+        '<div class="notice bad"><i class="dot"></i>' +
+        '<div class="msg"><b>先别订阅。</b>自检连接没被本机中转接住，存在绕过通道。</div>' +
+        '<div class="acts"><button class="btn sm" type="button" data-nact="issues">看问题明细</button></div></div>';
+    } else if (isProxyDown) {
+      html +=
+        '<div class="notice bad"><i class="dot"></i>' +
+        '<div class="msg"><b>代理连不上，Claude 现在断网。</b>这是故意的：宁可断，也不退回直连。</div>' +
+        '<div class="acts"><button class="btn sm" type="button" data-nact="proxy">去代理页</button></div></div>';
+    } else if (isLocalProxy) {
+      html +=
+        '<div class="notice warn"><i class="dot"></i>' +
+        '<div class="msg"><b>拦下了本机代理。</b>已掐断 ' + esc(s.localProxyBlockedCount) + ' 次尝试（' + esc(s.localProxyBlockedDetail || '如 FlClash 端口') + '），流量没漏出。请检查系统代理开关。</div>' +
+        '<div class="acts"><button class="btn sm" type="button" data-nact="issues">看明细</button></div></div>';
+    } else if (isTz) {
+      html +=
+        '<div class="notice warn"><i class="dot"></i>' +
+        '<div class="msg"><b>时区对不上。</b>' + esc(s.timezoneDetail || (s.exitTimezone + ' vs ' + (s.localTimezone || '本机'))) + '。流量没漏，要调请去 Windows 设置 → 时间和语言。</div></div>';
+    }
+
+    if (cbErr) {
+      html +=
+        '<div class="notice bad"><i class="dot"></i>' +
+        '<div class="msg"><b>干净浏览器 / 登录模式提示：</b>' + esc(CF.formatNoticeText(cbErr)) + '</div></div>';
+    }
+
+    if (loginOn) {
+      html +=
+        '<div class="notice warn"><i class="dot"></i>' +
+        '<div class="msg">' +
+          '<b>登录模式 · 还剩 <span class="mono" id="loginCountdown">' + fmtCountdown(rem) + '</span></b> 默认浏览器暂时换成了干净 Chrome' +
+          '<div class="meter"><i id="loginMeterFill" style="width:' + pct + '%"></i></div>' +
+        '</div>' +
+        '<div class="acts">' +
+          '<button class="btn sm" type="button" data-nact="extendLogin">续期 20 分钟</button>' +
+          '<button class="btn sm" type="button" data-nact="restoreLogin">立刻恢复</button>' +
+        '</div></div>';
+    }
+
+    $('notices').innerHTML = html;
+  }
+
+  function renderTable(s) {
+    const merged = CF.mergeRepeats(s.recent || []);
+    const seenIds = new Map();
+    const items = merged.map(r => {
+      const cls = CF.classifyRecord(r);
+      const kind = String(r.outcome || '').split(/[：:]/)[0];
+      const baseId = (r.program || '') + '|' + (r.target || '') + '|' + (r.firstSeen || r.time) + '|' + (r.ok ? '1' : '0') + '|' + kind;
+      const seq = seenIds.get(baseId) || 0;
+      seenIds.set(baseId, seq + 1);
+      const id = seq === 0 ? baseId : (baseId + '#' + seq);
+      return Object.assign({}, r, { _cls: cls, _id: id });
+    });
+
+    const issueItems = items.filter(r => r._cls.isIssue);
+    const selfItems = items.filter(r => r._cls.isSelf);
+    const hasBad = items.some(r => r._cls.kind === 'bad');
+
+    const tabs = [
+      ['all', '全部', items.length, ''],
+      ['issue', '问题', issueItems.length, (issueItems.length > 0 && hasBad) ? ' bad' : ''],
+      ['self', '自检', selfItems.length, ''],
+    ];
+
+    const filtersHtml = tabs.map(t =>
+      '<button class="tab" role="tab" type="button" data-f="' + t[0] + '" aria-selected="' + (ui.filter === t[0]) + '">' +
+      t[1] + ' <span class="n' + t[3] + '">' + t[2] + '</span></button>'
+    ).join('');
+    setHtmlIfChanged('filters', filtersHtml);
+
+    const visible = ui.filter === 'issue' ? issueItems : ui.filter === 'self' ? selfItems : items;
+    let html = '';
+
+    for (const r of visible) {
+      const c = r._cls;
+      const open = ui.openRowId === r._id;
+      const tStr = CF.fmtHMS(r.time);
+      const firstStr = CF.fmtHMS(r.firstSeen || r.time);
+      const dup = (r.count || 1) > 1 ? '<span class="x">×' + r.count + '</span>' : '';
+
+      html +=
+        '<tr class="row' + (c.isLeak ? ' leak' : '') + '" tabindex="0" data-id="' + esc(r._id) + '" aria-expanded="' + open + '">' +
+          '<td class="t">' + esc(tStr) + '</td>' +
+          '<td class="p' + (c.isSelf ? ' self' : '') + '" title="' + esc(r.program || '-') + '">' +
+            esc(r.program || '-') + (c.isUnknown ? '<span class="unk">认不出</span>' : '') +
+          '</td>' +
+          '<td class="o" title="' + esc(r.target || '-') + '">' + esc(r.target || '-') + '</td>' +
+          '<td>' + esc(c.exitText) + '</td>' +
+          '<td class="r">' + dup + '<span class="state sm ' + c.pillTone + '"><i class="dot"></i>' + esc(c.pillText) + '</span></td>' +
+        '</tr>';
+
+      if (open) {
+        const timeInfo = (r.count || 1) > 1
+          ? '最早 ' + firstStr + '，最近 ' + tStr + '，合并了 ' + r.count + ' 次'
+          : tStr;
+        html +=
+          '<tr class="more"><td colspan="5"><dl class="kv">' +
+            '<dt>完整地址</dt><dd class="mono">' + esc(r.target || '-') + '</dd>' +
+            '<dt>程序</dt><dd>' + esc(r.program || '-') + '</dd>' +
+            '<dt>时间</dt><dd class="mono">' + esc(timeInfo) + '</dd>' +
+            '<dt>结果原文</dt><dd>' + esc(r.outcome || '-') + '</dd>' +
+          '</dl></td></tr>';
+      }
+    }
+
+    const activeRow = document.activeElement && document.activeElement.closest && document.activeElement.closest('#rows tr.row');
+    const focusedId = activeRow ? activeRow.dataset.id : null;
+    if (setHtmlIfChanged('rows', html) && focusedId) {
+      const restored = document.querySelector('#rows tr.row[data-id="' + CSS.escape(focusedId) + '"]');
+      if (restored) restored.focus();
+    }
+
+    const empty = $('empty');
+    empty.hidden = visible.length > 0;
+    empty.textContent = ui.filter === 'issue'
+      ? '没有要看的连接。被拦下、连不上或漏了的都会出现在这里。'
+      : ui.filter === 'self'
+        ? '还没自检过。点左下「自检一遍」。'
+        : '还没有连接记录。Claude 一联网，这里就会出现。';
+
+    $('footCount').textContent = '显示 ' + visible.length + ' 行 · 重复失败已合并';
+  }
+
+  function renderStats(s) {
+    const blocked = s.blocked || 0;
+    const items = [
+      [CF.groupNumber(s.passed), '放行别的程序（包）', ''],
+      [CF.groupNumber(s.returned), 'Claude 走代理（包）', ''],
+      [CF.groupNumber(blocked), '扔掉的 Claude 包', blocked > 0 ? ' bad' : ''],
+      [CF.groupNumber(s.accepted), '本机中转接住（条）', ''],
+    ];
+    const html = items.map(it =>
+      '<div class="stat"><div class="n' + it[2] + '">' + it[0] + '</div><div class="l">' + it[1] + '</div></div>'
+    ).join('');
+    setHtmlIfChanged('stats', html);
+  }
+
+  function renderCliSettings(s) {
+    const list = s.cliInstalls || [];
+    let html;
+    if (list.length > 0) {
+      const first = list[0];
+      const more = list.length > 1 ? ' 等共 ' + list.length + ' 处' : '';
+      html =
+        '认到 ' + list.length + ' 处：<span class="mono">' + esc(first.entry || first.script || '') + '</span>' +
+        (first.version ? ' · ' + esc(first.version) : '') + esc(more);
+    } else {
+      html = esc(s.cliDetail || '还没找到 Claude CLI。装好后 30 秒内会自动认出，不用重启工具。');
+    }
+    setHtmlIfChanged('cliSummary', html);
+
+    const tag = $('cliManualTag');
+    if (ui.savedCliPath) {
+      tag.hidden = false;
+      setHtmlIfChanged('cliManualTag', ' · 当前手动路径：<span class="mono">' + esc(ui.savedCliPath) + '</span>');
+    } else {
+      tag.hidden = true;
+    }
+  }
+
+  // ── 宿主回调：proxyResult / cliResult / actionResult ──
+  window.proxyResult = function (r) {
+    setProxyBusy(false);
+    if (!r) return;
+
+    if (!r.ok) {
+      const msg = r.message || '原因不明，请检查代理地址、端口或密码。';
+      const lead = r.testOk ? '已测通但没存成：' : '没通：';
+      if (!r.testOk) {
+        if (/密码|认证|鉴权|auth/i.test(msg)) setFieldErr('pass', msg);
+        else if (/超时|拒绝|连接|端口|主机|域名/i.test(msg)) setFieldErr('host', msg);
+      }
+
+      const tail = (r.kind === 'testAndSave' && !r.testOk) ? ' 没保存，Claude 还走原来那条。' : '';
+      $('proxyResult').innerHTML =
+        '<div class="notice bad"><i class="dot"></i><div class="msg"><b>' + lead + '</b>' + esc(msg) + esc(tail) + '</div></div>';
+      return;
+    }
+
+    const place = CF.formatCountry(r.country, r.city);
+    const ipPart = r.exitAddress
+      ? ('对外 IP 是 <span class="mono">' + esc(r.exitAddress) + '</span>' + (place ? '（' + esc(place) + '）' : ''))
+      : '连得上，正在查出口 IP';
+
+    if (r.kind === 'testAndSave' || r.kind === 'save') {
+      ui.proxyDirty = false;
+      $('pass').value = '';
+      $('pass').type = 'password';
+      $('showPw').textContent = '显示';
+      const lat = r.latencyMs ? (' · ' + r.latencyMs + ' ms') : '';
+      $('proxyResult').innerHTML =
+        '<div class="notice ok"><i class="dot"></i><div class="msg"><b>通了' + esc(lat) + '，已保存并接管。</b>' + ipPart + '。Claude 断开 1–2 秒后会从新出口连回来。</div></div>';
+      showFlash('代理已保存并生效。', 'ok');
+    } else {
+      const lat = r.latencyMs ? (' · ' + r.latencyMs + ' ms') : '';
+      $('proxyResult').innerHTML =
+        '<div class="notice ok"><i class="dot"></i><div class="msg"><b>通了' + esc(lat) + '。</b>' + ipPart + '。还没保存，点「测试并保存」才接管。</div></div>';
+    }
+  };
+
+  window.cliResult = function (r) {
+    const btn = $('btnRescan');
+    btn.disabled = false;
+    btn.textContent = '重新找一遍';
+    if (!r) return;
+    if (r.ok) {
+      const title = r.count > 0 ? ('认到 ' + r.count + ' 处 Claude CLI。') : '已保存，但目前没找到 Claude CLI。';
+      const sub = r.count > 0 ? '它下次联网会只走你填的代理。' : '请确认路径指到 claude.cmd 或 cli.js。';
+      $('settingsFeedback').innerHTML =
+        '<div class="notice ok"><i class="dot"></i><div class="msg"><b>' + esc(title) + '</b> ' + esc(sub) + '</div></div>';
+    } else {
+      $('settingsFeedback').innerHTML =
+        '<div class="notice bad"><i class="dot"></i><div class="msg"><b>没认出来：</b>' + esc(r.message || '路径不对或文件不存在。') + '</div></div>';
+    }
+  };
+
+  window.actionResult = function (r) {
+    if (!r) return;
+    $('settingsFeedback').innerHTML =
+      '<div class="notice ' + (r.ok ? 'ok' : 'bad') + '"><i class="dot"></i><div class="msg">' + esc(r.message || '') + '</div></div>';
+  };
+
+  window.renderState = render;
+
+  // ── 事件绑定 ───────────────────────────
+  $('nav').addEventListener('click', e => {
+    const t = e.target.closest('[data-v]');
+    if (t) switchView(t.dataset.v);
+  });
+  $('nav').addEventListener('keydown', e => {
+    const tabs = Array.from(document.querySelectorAll('#nav .tab'));
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      switchView(next.dataset.v);
+    }
+  });
+
+  $('checks').addEventListener('click', e => {
+    if (e.target.closest('#checksHead')) {
+      const expanded = $('checksHead').getAttribute('aria-expanded') === 'true';
+      ui.checksOpen = !expanded;
+      render(ui.snap);
+      return;
+    }
+    const row = e.target.closest('.check');
+    if (row && row.dataset.ckey) {
+      const k = row.dataset.ckey;
+      if (ui.openCheckWhy.has(k)) ui.openCheckWhy.delete(k);
+      else ui.openCheckWhy.add(k);
+      render(ui.snap);
+    }
+  });
+
+  $('ipbox').onclick = () => {
+    const ip = ui.snap && ui.snap.exitAddress;
+    if (!ip) return;
+    const markCopied = ok => {
+      $('ipK').textContent = ok ? '已复制' : '复制失败，请选中 IP 手动复制';
+      $('ipK').style.color = ok ? 'var(--ok)' : 'var(--bad)';
+      clearTimeout(ui.ipCopyTimer);
+      ui.ipCopyTimer = setTimeout(() => {
+        $('ipK').textContent = '对外 IP · 点一下复制';
+        $('ipK').style.color = '';
+      }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ip).then(() => markCopied(true), () => markCopied(false));
+    } else {
+      markCopied(false);
+    }
+  };
+
+  $('btnSelfCheck').onclick = () => post('selfcheck');
+  $('btnPause').onclick = () => post('togglePause');
+  $('btnCleanBrowser').onclick = () => post('openCleanBrowser');
+  $('btnLoginMode').onclick = () => post('toggleLoginMode');
+
+  $('notices').addEventListener('click', e => {
+    const btn = e.target.closest('[data-nact]');
+    if (!btn) return;
+    const act = btn.dataset.nact;
+    if (act === 'extendLogin') post('extendLoginMode');
+    else if (act === 'restoreLogin') post('disableLoginMode');
+    else if (act === 'proxy') { switchView('proxy'); $('host').focus(); }
+    else if (act === 'issues') { switchView('home'); ui.filter = 'issue'; renderTable(ui.snap); }
+  });
+
+  $('filters').addEventListener('click', e => {
+    const t = e.target.closest('[data-f]');
+    if (!t) return;
+    ui.filter = t.dataset.f;
+    ui.openRowId = null;
+    if (ui.snap) renderTable(ui.snap);
+  });
+
+  function toggleRow(id) {
+    ui.openRowId = ui.openRowId === id ? null : id;
+    if (ui.snap) renderTable(ui.snap);
+    const r = document.querySelector('#rows tr.row[data-id="' + CSS.escape(id) + '"]');
+    if (r) r.focus();
+  }
+
+  $('rows').addEventListener('click', e => {
+    const r = e.target.closest('tr.row');
+    if (r) toggleRow(r.dataset.id);
+  });
+  $('rows').addEventListener('keydown', e => {
+    const r = e.target.closest('tr.row');
+    if (!r) return;
+    const all = Array.from(document.querySelectorAll('#rows tr.row'));
+    const i = all.indexOf(r);
+    if (e.key === 'ArrowDown' && all[i + 1]) { e.preventDefault(); all[i + 1].focus(); }
+    else if (e.key === 'ArrowUp' && all[i - 1]) { e.preventDefault(); all[i - 1].focus(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleRow(r.dataset.id); }
+  });
+
+  // 代理表单绑定
+  document.querySelectorAll('#seg button').forEach(b => {
+    b.onclick = () => { ui.proxyDirty = true; setProtocol(b.dataset.p); };
+  });
+  ['host', 'port', 'user', 'pass'].forEach(id => {
+    $(id).addEventListener('input', () => {
+      ui.proxyDirty = true;
+      setFieldErr(id, '');
+      if (id === 'user' || id === 'host') updatePasswordUi();
+    });
+  });
+  $('showPw').onclick = function () {
+    const p = $('pass');
+    const show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    this.textContent = show ? '隐藏' : '显示';
+  };
+  $('btnTestSave').onclick = () => submitProxy(true);
+  $('btnTest').onclick = () => submitProxy(false);
+
+  // 设置页绑定
+  $('swAuto').onclick = function () {
+    const on = this.getAttribute('aria-checked') === 'true';
+    this.disabled = true;
+    post(on ? 'autostartOff' : 'autostartOn');
+  };
+  document.querySelectorAll('[data-why]').forEach(l => {
+    l.onclick = () => {
+      const target = $(l.dataset.why);
+      if (target) target.hidden = !target.hidden;
+    };
+  });
+  $('btnRescan').onclick = function () {
+    this.disabled = true;
+    this.textContent = '正在找…';
+    post('cliRescan');
+  };
+  $('btnManualCli').onclick = () => {
+    openDialog(
+      '手动指定 CLI',
+      '指定 Claude CLI 的位置',
+      '<p>把 <span class="mono">claude.cmd</span>、<span class="mono">claude.exe</span> 或 <span class="mono">cli.js</span> 等启动文件的完整路径贴进来，留空点保存则清空手动路径。</p>' +
+      '<label class="field"><span>完整路径</span>' +
+        '<input class="input mono" id="dlgCliPath" value="' + esc(ui.savedCliPath) + '" placeholder="C:\\Users\\你\\AppData\\Roaming\\npm\\claude.cmd" autocomplete="off" spellcheck="false">' +
+        '<span class="err" id="dlgCliErr" hidden></span>' +
+      '</label>',
+      '存这个位置',
+      false,
+      () => {
+        const inp = $('dlgCliPath');
+        const err = $('dlgCliErr');
+        const val = inp.value.trim();
+        if (val && !/\.(cmd|exe|js|mjs|cjs|ps1|bat)$/i.test(val)) {
+          inp.setAttribute('aria-invalid', 'true');
+          err.hidden = false;
+          err.textContent = '要指到可执行或脚本文件本身（如 claude.cmd / cli.js），不是文件夹。';
+          inp.focus();
+          return false;
+        }
+        post({ cmd: 'cliSave', path: val });
+      }
+    );
+  };
+  $('btnRelease').onclick = () => {
+    openDialog(
+      '紧急解除',
+      '要紧急解除吗？',
+      '<p>规则全部撤掉并退出工具以后，Claude 会直接从你家宽带连出去，<b>不再受管</b>。想恢复保护，重新打开防火墙即可。</p>',
+      '撤掉规则并退出',
+      true,
+      () => {
+        $('settingsFeedback').innerHTML =
+          '<div class="notice warn"><i class="dot"></i><div class="msg">正在执行紧急解除…</div></div>';
+        post('emergencyRelease');
+      }
+    );
+  };
+  $('btnUninstall').onclick = () => {
+    openDialog(
+      '卸载',
+      '卸载 Claude 防火墙？',
+      '<p>会先恢复默认浏览器、撤掉规则与看门狗，再删除程序文件。之后建议重启一次电脑。</p><p>干净浏览器目录会保留，不影响已登录的账号。</p>',
+      '确认卸载',
+      true,
+      () => {
+        $('settingsFeedback').innerHTML =
+          '<div class="notice warn"><i class="dot"></i><div class="msg">正在卸载，请稍候…</div></div>';
+        post('uninstall');
+      }
+    );
+  };
+
+  // 关于页绑定
+  $('btnOpenDir').onclick = () => post('openConfigDir');
+  $('btnDiag').onclick = function () {
+    const btn = this;
+    const text = CF.buildDiagnosticText(ui.snap);
+    const mark = ok => {
+      btn.textContent = ok ? '已复制' : '复制失败';
+      clearTimeout(ui.diagCopyTimer);
+      ui.diagCopyTimer = setTimeout(() => { btn.textContent = '复制诊断信息'; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => mark(true), () => mark(false));
+    } else {
+      mark(false);
+    }
+  };
+
+  // Esc 关闭对话框
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('dlgHost').innerHTML) closeDialog();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!-- @dsCard group="状态" height=300 -->
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>CheckList</title>
+<style>body{padding:20px;background:var(--canvas)} .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center} .col{display:flex;flex-direction:column;gap:10px} .cap{font-size:12px;color:var(--muted);margin:0 0 6px}</style></head>
+<body>
+<div style="width:220px;padding:12px 14px;background:var(--surface-soft);border-radius:var(--radius-lg)">
+<div class="checks">
+<button class="checks-head" aria-expanded="true"><span>7 项检查 · 6 过 1 注意</span><svg class="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5l3 3 3-3"/></svg></button>
+<div class="check"><i class="dot ok"></i><span class="k">拦截驱动</span><span class="v">在收包</span></div>
+<div class="check"><i class="dot ok"></i><span class="k">工具关掉时</span><span class="v">看门狗断网</span></div>
+<div class="check"><i class="dot ok"></i><span class="k">本机中转</span><span class="v">端口 43871</span></div>
+<div class="check"><i class="dot ok"></i><span class="k">代理</span><span class="v">连得上 · 96 ms</span></div>
+<div class="check"><i class="dot ok"></i><span class="k">自检</span><span class="v">通过 · 23:37</span></div>
+<div class="check"><i class="dot ok"></i><span class="k">Claude CLI</span><span class="v">认到 1 处</span></div>
+<div class="check"><i class="dot warn"></i><span class="k">当前连接</span><span class="v warn">1 条认不出</span><span class="check-why">一个 node.exe 认不出主人，已放行，不影响结论。</span></div>
+</div></div>
+</body>
+</html>

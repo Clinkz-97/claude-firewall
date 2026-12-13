@@ -1,0 +1,17 @@
+<!-- @dsCard group="数据" height=330 -->
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>DetailTable</title>
+<style>body{padding:20px;background:var(--canvas)} .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center} .col{display:flex;flex-direction:column;gap:10px} .cap{font-size:12px;color:var(--muted);margin:0 0 6px}</style></head>
+<body>
+<table class="tbl"><colgroup><col style="width:84px"><col style="width:130px"><col><col style="width:96px"><col style="width:76px"></colgroup>
+<thead><tr><th>时间</th><th>程序</th><th>要去哪</th><th>走的出口</th><th class="r">结果</th></tr></thead>
+<tbody>
+<tr class="row" tabindex="0"><td class="t">23:37:34</td><td class="p">自检</td><td class="o">160.79.104.10:443</td><td>本机中转</td><td class="r"><span class="state sm mute"><i class="dot"></i>自检</span></td></tr>
+<tr class="row" tabindex="0" aria-expanded="true"><td class="t">23:36:12</td><td class="p">node.exe<span class="unk">认不出</span></td><td class="o">203.0.113.12:443</td><td>直连</td><td class="r"><span class="x">×14</span><span class="state sm warn"><i class="dot"></i>拦下</span></td></tr>
+<tr class="more"><td colspan="5"><dl class="kv"><dt>完整地址</dt><dd class="mono">203.0.113.12:443</dd><dt>进程</dt><dd class="mono">C:\Program Files\nodejs\node.exe · PID 18324</dd><dt>时间</dt><dd>最早 23:28:02，最近 23:36:12，合并了 14 次</dd><dt>结果原文</dt><dd>认不出主人，不是 Claude，放行别的程序的规则不适用，已拦下。</dd></dl></td></tr>
+<tr class="row" tabindex="0"><td class="t">23:33:54</td><td class="p">Claude CLI</td><td class="o">http-intake.logs.us5.datadoghq.com:443</td><td>代理</td><td class="r"><span class="state sm ok"><i class="dot"></i>允许</span></td></tr>
+<tr class="row" tabindex="0"><td class="t">23:29:38</td><td class="p">Claude Desktop</td><td class="o">29aa2a3f-0b16-4096-85c0-35a389f22be0.frame.claudeusercontent.com:443</td><td>代理</td><td class="r"><span class="state sm ok"><i class="dot"></i>允许</span></td></tr>
+</tbody></table>
+</body>
+</html>

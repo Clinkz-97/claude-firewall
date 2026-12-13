@@ -1,0 +1,14 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": { "v": 1 },
+  "title": "Claude 防火墙 · 设计系统",
+  "namespace": "ClaudeFirewall",
+  "libraries": [],
+  "sections": {},
+  "groups": [],
+  "assetGroups": {},
+  "blobs": {},
+  "docs": { "readme": "project/README.md", "sections": [] },
+  "lastChange": { "by": "Design System", "via": "local", "note": "首版：暖纸配色、衬线结论、17 个组件、交互问题清单与主窗口可交互原型" }
+}

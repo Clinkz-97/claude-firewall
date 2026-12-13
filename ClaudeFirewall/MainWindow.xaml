@@ -1,0 +1,13 @@
+<Window x:Class="ClaudeFirewall.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Claude 防火墙" Height="628" Width="880"
+        MinHeight="560" MinWidth="880"
+        Icon="Assets/app.ico"
+        WindowStartupLocation="CenterScreen"
+        Background="#FAF9F5">
+    <Grid>
+        <wv2:WebView2 x:Name="Browser" />
+    </Grid>
+</Window>

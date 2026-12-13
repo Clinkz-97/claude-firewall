@@ -1,0 +1,13 @@
+<!-- @dsCard group="表单" height=230 -->
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>SetRow</title>
+<style>body{padding:20px;background:var(--canvas)} .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center} .col{display:flex;flex-direction:column;gap:10px} .cap{font-size:12px;color:var(--muted);margin:0 0 6px}</style></head>
+<body>
+<div style="max-width:560px">
+<div class="setrow"><div class="txt"><h3>开机自动启动</h3><p>开机后 Claude 一启动就被管住。关掉后，要手动打开工具。<button class="link">为什么？</button></p></div><button class="sw" role="switch" aria-checked="true" aria-label="开机自动启动"></button></div>
+<div class="setrow"><div class="txt"><h3>Claude CLI</h3><p>认到 1 处：<span class="mono">%APPDATA%\npm\claude.cmd</span> · 2.1.337</p></div><button class="btn sm">重新找一遍</button></div>
+<div class="setrow"><div class="txt"><h3>紧急解除</h3><p>撤掉全部规则，Claude 恢复直连，不再受管。开始菜单里也有这一项。</p></div><button class="btn sm">紧急解除…</button></div>
+</div>
+</body>
+</html>

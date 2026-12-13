@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/tools/" />
+  <Folder Name="/tools/probe/">
+    <Project Path="tools/probe/Probe.csproj" />
+  </Folder>
+  <Project Path="ClaudeFirewall.Setup/ClaudeFirewall.Setup.csproj" />
+  <Project Path="ClaudeFirewall.Tests/ClaudeFirewall.Tests.csproj" />
+  <Project Path="ClaudeFirewall/ClaudeFirewall.csproj" />
+</Solution>

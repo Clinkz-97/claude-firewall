@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <StartupObject>ClaudeFirewall.Setup.Program</StartupObject>
+    <AssemblyName>ClaudeFirewall.Setup</AssemblyName>
+    <RootNamespace>ClaudeFirewall.Setup</RootNamespace>
+    <Product>Claude 防火墙 安装程序</Product>
+    <AssemblyTitle>Claude 防火墙 安装程序</AssemblyTitle>
+    <Version>0.10.1</Version>
+    <ApplicationIcon>..\ClaudeFirewall\Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      安装动作和主程序共用同一份代码，但这里是「链接源文件」而不是「引用主程序项目」：
+      引用的话安装包目录里会多出一整套重复的程序集（而且容易和 app\ 里的版本对不上）。
+    -->
+    <Compile Include="..\ClaudeFirewall\Core\Autostart.cs" Link="Shared\Autostart.cs" />
+    <Compile Include="..\ClaudeFirewall\Core\NetworkRules.cs" Link="Shared\NetworkRules.cs" />
+    <Compile Include="..\ClaudeFirewall\Core\Net\ClaudeMatchRules.cs" Link="Shared\ClaudeMatchRules.cs" />
+    <Compile Include="..\ClaudeFirewall\Core\DefaultBrowserSwitch.cs" Link="Shared\DefaultBrowserSwitch.cs" />
+    <Compile Include="..\ClaudeFirewall\Core\Installer.cs" Link="Shared\Installer.cs" />
+    <Compile Include="..\ClaudeFirewall\Core\WatchdogTask.cs" Link="Shared\WatchdogTask.cs" />
+  </ItemGroup>
+
+</Project>
