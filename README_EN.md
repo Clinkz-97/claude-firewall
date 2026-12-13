@@ -116,7 +116,8 @@ Then guide and assist me through local deployment in order (explain each step be
 ├── tools/                      # Build scripts, diagnostic probes, WinDivert 2.2.2 driver files
 ├── docs/                       # Desensitized PRD, architecture & engineering post-mortems, design spec, env notes
 ├── 设计/                        # Warm Paper interactive HTML prototype & complete design system tokens/components
-├── LICENSE                     # MIT License & third-party license notices
+├── LICENSE                     # MIT License
+├── THIRD_PARTY_NOTICES.md      # Third-party component & font license notices
 ├── README.md                   # Chinese Documentation
 └── README_EN.md                # English Documentation
 ```
@@ -125,6 +126,6 @@ Then guide and assist me through local deployment in order (explain each step be
 
 ## 5. License & Third-Party Notices
 
-- Source code in this repository is licensed under the **[MIT License](LICENSE)**.
+- Source code in this repository is licensed under the **[MIT License](LICENSE)**; see **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)** for third-party licenses.
 - **WinDivert** (`tools/windivert/`): Dual-licensed under **GNU LGPL v3 / GNU GPL v2**.
 - **Bundled Offline Fonts** (`ClaudeFirewall/wwwroot/fonts/`): `Noto Serif SC`, `Inter`, and `JetBrains Mono` are licensed under **SIL Open Font License 1.1**.

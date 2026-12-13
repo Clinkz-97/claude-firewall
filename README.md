@@ -129,7 +129,8 @@
 ├── 设计/
 │   ├── 05-交互原型.html         # 离线单文件可交互 UI 原型
 │   └── 设计系统/                # 完整设计令牌（tokens.css / tokens.json）与 17 个组件规范
-├── LICENSE                     # MIT 开源协议与第三方许可声明
+├── LICENSE                     # MIT 开源协议
+├── THIRD_PARTY_NOTICES.md      # 第三方组件与字体许可声明
 ├── README.md                   # 中文主文档
 └── README_EN.md                # English Documentation
 ```
@@ -138,6 +139,6 @@
 
 ## 五、开源协议与第三方组件
 
-- 本项目源码采用 **[MIT License](LICENSE)** 开源。
+- 本项目源码采用 **[MIT License](LICENSE)** 开源；第三方组件许可详见 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**。
 - **WinDivert**（`tools/windivert/`）：由 basil00 开发的 Windows 网络包拦截驱动，遵循 **LGPL v3 / GPL v2** 双许可协议。
 - **离线字体**（`ClaudeFirewall/wwwroot/fonts/`）：`Noto Serif SC`、`Inter`、`JetBrains Mono` 均遵循 **SIL Open Font License 1.1** 开源许可。

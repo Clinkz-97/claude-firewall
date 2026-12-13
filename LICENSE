@@ -19,11 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Third-Party Components Notice:
-- WinDivert (tools/windivert/): Dual-licensed under GNU LGPL v3 and GNU GPL v2.
-  See https://reqrypt.org/windivert.html for details.
-- Bundled Offline Fonts (ClaudeFirewall/wwwroot/fonts/):
-  Noto Serif SC, Inter, and JetBrains Mono are licensed under the SIL Open Font License (OFL 1.1).
