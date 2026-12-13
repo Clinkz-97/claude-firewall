@@ -5,7 +5,7 @@
   <p><a href="README.md">中文</a> | English</p>
 </div>
 
-https://github.com/user-attachments/assets/bfb0462d-481f-47bb-9188-4f36584b2728
+https://github.com/user-attachments/assets/ea69c49d-fc5b-4f8e-a487-01ca8b3a4d3f
 
 ---
 
