@@ -5,6 +5,8 @@
   <p><a href="README.md">中文</a> | English</p>
 </div>
 
+PROMO_VIDEO_PLACEHOLDER
+
 ---
 
 > **Disclaimer**: This is an **unofficial third-party open-source network isolation tool** with no affiliation with Anthropic. The desktop icon is used solely for local visual recognition. This tool strictly enforces deterministic proxy routing for managed clients; it does not provide proxy servers, does not certify IP reputation, and makes no guarantees regarding third-party platform account standing.
